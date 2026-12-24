@@ -16,16 +16,28 @@ export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = hr
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
 // 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
 const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 反过来，剧情站的编号是这里的哪一章
+export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
+// 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
+const toReader = a => { a.rel = 'opener'; return a; }, stamp = (a, u) => { const f = () => { a.href = u + '&map=' + encodeURIComponent(location.pathname.slice(BASE.length) + location.hash); }; for (const n of ['click', 'auxclick', 'contextmenu']) a.addEventListener(n, f, true); return a; };
 // 去剧情站读这一章：书本图标，带离开本站的箭头。k 是链接上写什么，不给就只写“去读这一章的剧情”
-export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out')); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
-export const readHome = c => READER ? off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out')) : '';
+export const read = (c, n, ...k) => { const u = readUrl(n); if (!u) return ''; const a = stamp(toReader(off(c, u, icon('book-open'), ...k.length ? k : [el('span', '', '去读这一章的剧情')], icon('arrow-square-out'))), u); a.title = `去读这一章的剧情：${n.name}（剧情站，新标签页打开）`; a.setAttribute('aria-label', a.title); return a; };
+export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-open'), el('span', '', '去剧情站读剧情'), icon('arrow-square-out'))) : '';
 
+// 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
+// 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
+export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let kind = '', at = -1e9; try { kind = sessionStorage.getItem(KEY) || ''; } catch { /* 存不了就重新认 */ }
+  kind ||= matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer: fine)').matches ? 'touch' : navigator.maxTouchPoints > 0 ? '' : 'mouse';
+  const to = k => { if (k === kind) return; kind = k; try { sessionStorage.setItem(KEY, k); } catch { /* 同上 */ } for (const f of run) f(); };
+  const see = e => { if (e.pointerType === 'touch') { at = e.timeStamp; to('touch'); } /* 手指点过以后，浏览器会补发一次假的鼠标事件，一秒内的不算 */ else if ((e.type === 'wheel' || e.pointerType === 'mouse') && e.timeStamp - at > 1000) to('mouse'); };
+  for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) addEventListener(n, see, { capture: true, passive: true });
+  return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, on(f) { run.add(f); } }; })();
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
-addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && matchMedia('(pointer: coarse)').matches && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
+addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && input.touch && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
-// 去别的网站的链接都走这里：新标签页打开
+// 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 export const LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
@@ -35,11 +47,8 @@ export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrP
 // 全屏时请浏览器把 Esc 交给网页（只有 Edge、Chrome 一类支持），先后就由网页定：先松开鼠标，再回地图，再关卡片和面板，都没有了才退出全屏。不支持的浏览器按一下 Esc 会先退出全屏并松开鼠标。
 const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
 export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
-  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await grab(); } } catch { if (!full.on) say('这个浏览器没让全屏'); } },
-  // 全屏时除了 Esc，还想让浏览器把哪些键交给网页。关卡里要 W、N、T：按着 Ctrl 下降时碰到它们，浏览器会关标签页、开新窗口
-  keys(v) { more = v; grab(); } };
-let more = []; const grab = async () => { try { if (full.on) await navigator.keyboard?.lock?.(['Escape', ...more]); else navigator.keyboard?.unlock?.(); } catch {} }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, grab);
-export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, draw); draw(); return b; };
+  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await navigator.keyboard?.lock?.(['Escape']); } } catch { if (!full.on) say('这个浏览器没让全屏'); } } };
+export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!full.on) navigator.keyboard?.unlock?.(); draw(); }); draw(); return b; };
 
 // 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
 export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !== 'full' || full.can) && (k.act !== 'enter' || GAME)).flatMap(k => [el('dt', '', k.key), el('dd', '', k.text)]));
