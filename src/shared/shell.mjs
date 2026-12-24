@@ -1,4 +1,5 @@
 // 每页共用：左栏、总菜单、三版风格切换、剧情数据、读到哪里。
+import { MORE } from './icons.mjs';
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look;
@@ -6,7 +7,7 @@ export const look = document.documentElement.dataset.look;
 const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
 export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
-const icons = await get('icons');
+const icons = { ...await get('icons'), ...MORE };
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
 export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b.type = 'button'; if (label) { b.title = label; b.setAttribute('aria-label', label); } b.onclick = run; return b; };
@@ -15,8 +16,29 @@ export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = hr
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
 export const readUrl = n => READER && n?.movie ? `${READER}/movie/${n.movie}?mode=theater` : null;
 
+// 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
+addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && matchMedia('(pointer: coarse)').matches && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
+
 let snack; export const say = text => { snack ||= document.body.appendChild(el('div', '')); snack.id = 'snack'; snack.setAttribute('role', 'status'); snack.textContent = text; snack.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => snack.hidden = true, 2600); };
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
+// 去别的网站的链接都走这里：新标签页打开
+export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
+export const LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
+// 致谢和权利，说明面板和各页页脚共用一份
+export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
+
+// 全屏。苹果手机的浏览器不支持网页全屏，那里 fullBtn 什么都不给。
+// 全屏时请浏览器把 Esc 交给网页（只有 Edge、Chrome 一类支持），先后就由网页定：先松开鼠标，再回地图，再关卡片和面板，都没有了才退出全屏。不支持的浏览器按一下 Esc 会先退出全屏并松开鼠标。
+const root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen, quit = document.exitFullscreen || document.webkitExitFullscreen;
+export const full = { can: !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  async toggle() { try { if (full.on) await quit.call(document); else { await ask.call(root); await grab(); } } catch { if (!full.on) say('这个浏览器没让全屏'); } },
+  // 全屏时除了 Esc，还想让浏览器把哪些键交给网页。关卡里要 W、N、T：按着 Ctrl 下降时碰到它们，浏览器会关标签页、开新窗口
+  keys(v) { more = v; grab(); } };
+let more = []; const grab = async () => { try { if (full.on) await navigator.keyboard?.lock?.(['Escape', ...more]); else navigator.keyboard?.unlock?.(); } catch {} }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, grab);
+export const fullBtn = c => { if (!full.can) return ''; const b = btn(c, '全屏', full.toggle), draw = () => { const t = full.on ? '退出全屏' : '全屏'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', full.on); b.replaceChildren(icon(full.on ? 'corners-in' : 'corners-out')); }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, draw); draw(); return b; };
+
+// 操作表：一行一个键。没有关卡、不支持全屏时，那一行不写
+export const keyList = rows => el('dl', 'keylist', ...rows.filter(k => (k.act !== 'full' || full.can) && (k.act !== 'enter' || GAME)).flatMap(k => [el('dt', '', k.key), el('dd', '', k.text)]));
 
 // 换风格要重搭地图，所以重新打开这一页；离开前由各页把位置记下。
 export const leave = [];
