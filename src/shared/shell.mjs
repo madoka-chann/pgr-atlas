@@ -1,12 +1,12 @@
 // 每页共用：左栏、总菜单、换主题、剧情数据、读到哪里。
-import { MORE } from './icons.mjs';
+import { MORE } from './icons.mjs'; import { grab } from './net.mjs';
 export const el = (t, c, ...k) => { const n = document.createElement(t); if (c) n.className = c; n.append(...k.flat().filter(x => x != null && x !== false)); return n; };
 export const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const look = document.documentElement.dataset.look;
 // small：手机横着拿；tall：手机竖着拿。转动手机时会跟着变。
 const upright = matchMedia('(max-width:600px) and (orientation:portrait)'); export let small = innerHeight < 560, tall = upright.matches; addEventListener('resize', () => { tall = upright.matches; small = !tall && innerHeight < 560; });
 export const LOOKS = [['paper', '白图'], ['night', '夜图'], ['sand', '沙盘']];
-export const get = n => fetch(`${BASE}data/${n}.json`).then(r => r.json());
+export const get = n => grab(`${BASE}data/${n}.json`);
 const icons = { ...await get('icons'), ...MORE };
 export const pic = (src, c = '') => { if (!src) return ''; const i = el('img', c); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
 export const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icons[n]; return s; };
@@ -14,8 +14,8 @@ export const btn = (c, label, run, ...k) => { const b = el('button', c, ...k); b
 export const link = (c, href, ...k) => { const a = el('a', c, ...k); a.href = href; return a; };
 // 搜名字：完全一样的排最前，其次是名字开头对得上的，再次是名字里有的，最后才是别名。
 export const rank = (p, v) => { const n = p.name.toLowerCase(); return n === v ? 0 : n.startsWith(v) ? 1 : n.includes(v) ? 2 : 3; };
-// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接
-const inReader = await get('read'); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
+// 剧情站里这一章的封面。没对上的章节返回空，页面上就不放链接；整张表没下来也一样
+const inReader = await get('read').catch(() => ({})); export const readUrl = n => READER && inReader[n?.id] ? `${READER}/book/${inReader[n.id]}?view=cover` : null;
 // 反过来，剧情站的编号是这里的哪一章
 export const chapterOf = no => Object.keys(inReader).find(k => inReader[k] === no);
 // 去剧情站要留着 opener：那边的“返回世界地图”关掉自己那一页，露出这一页。这一页要是已经关了，就按 map 里写的地址重新打开，所以点的那一刻才写上现在看到哪里
@@ -26,12 +26,12 @@ export const readHome = c => READER ? toReader(off(c, READER + '/', icon('book-o
 
 // 现在用的是手指还是鼠标，跟着最近一次用的走，全站只问这里。有的手机浏览器自称是鼠标设备，光看 (pointer: coarse) 会认错。
 // 既像能触屏又像有鼠标、还没动过的，两边都不算：touch 和 mouse 都是 false，只给鼠标用的提示先不出现
-export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let kind = '', at = -1e9; try { kind = sessionStorage.getItem(KEY) || ''; } catch { /* 存不了就重新认 */ }
+export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let kind = '', at = -1e9, keys = false; addEventListener('keydown', e => { keys = !/^(Shift|Control|Alt|Meta)/.test(e.key) || keys; }, true); addEventListener('pointerdown', () => { keys = false; }, true); try { kind = sessionStorage.getItem(KEY) || ''; } catch { /* 存不了就重新认 */ }
   kind ||= matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer: fine)').matches ? 'touch' : navigator.maxTouchPoints > 0 ? '' : 'mouse';
   const to = k => { if (k === kind) return; kind = k; try { sessionStorage.setItem(KEY, k); } catch { /* 同上 */ } for (const f of run) f(); };
   const see = e => { if (e.pointerType === 'touch') { at = e.timeStamp; to('touch'); } /* 手指点过以后，浏览器会补发一次假的鼠标事件，一秒内的不算 */ else if ((e.type === 'wheel' || e.pointerType === 'mouse') && e.timeStamp - at > 1000) to('mouse'); };
   for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) addEventListener(n, see, { capture: true, passive: true });
-  return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, on(f) { run.add(f); } }; })();
+  return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, /* 最近一下按的是键盘 */ get keys() { return keys; }, on(f) { run.add(f); } }; })();
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && input.touch && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
