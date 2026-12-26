@@ -215,4 +215,4 @@ if (GREET && page === 'map' && !board && !still && !location.hash && !d.picked) 
 const idle = () => !location.hash && !picked && !panel.now && !steps.on && !line.on && !followed && !$('#menu:not([hidden])') && !document.body.matches('.dive,.walking,.placing') && !$('#chat.on');
 const guide = first({ m, at: (x, y) => names.model(x, y), votes: () => VOTES && !!pins?.people && !pins.people.off, models: GAME, clear() { panel.close(); closeCard(); route.stop(); }, idle });
 $('#menu').append(guide.row(() => menuOpen(false), hint.tuck));
-if (!still && !$('#hi')) { if (page !== 'map' || guide.seen() || !idle()) hint.show(); else guide.greet().then(ran => setTimeout(() => { if (!guide.on) hint.show(); }, ran ? 1500 : 0)); }
+if (!still && !$('#hi')) { if (page !== 'map' || guide.seen() || !idle()) hint.show(); else guide.greet().then(ran => setTimeout(() => { if (!guide.on) hint.show(); }, ran ? 3000 : 0) /* 等退出引导时那句话收起来 */); }
