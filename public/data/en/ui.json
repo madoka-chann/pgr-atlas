@@ -133,7 +133,6 @@
 "看其他日子": "See other days",
 "地图上的地标大部分切自游戏关卡，一部分是玩家自己建的，卡片上有注明。": "Most landmarks on the map are cut from the game's stages. Some were built by players, as their cards say.",
 "{0}头像、封面、画面和台词来自游戏，没有放语音。": "{0} Portraits, covers, artwork, and quotes come from the game. No voice lines are used.",
-"联系作者：QQ {0}　一起玩、一起做：QQ 群 {1}": "Contact: QQ {0}. Play and build with us: QQ group {1}",
 "战双帕弥什 剧情地图": "PGR Story Map",
 "战双帕弥什": "Punishing: Gray Raven",
 "剧情地图": "Story Map",
@@ -812,5 +811,9 @@
 "别处票更多，大家看到的是那里": "Another spot has more votes",
 "别处票更多，也还在等大家确认": "Another spot leads, not accepted yet",
 "想再看，到“菜单”里点“重看引导”": "To see the tour again, open \"Menu\" and tap \"See it again\"",
-"去“{0}”看这件事": "See this event on the \"{0}\" map"
+"去“{0}”看这件事": "See this event on the \"{0}\" map",
+"联系作者：QQ {0}": "Contact: QQ {0}",
+"一起玩、一起做：QQ 群 {0}": "Play and build with us: QQ group {0}",
+"复制作者的 Discord 用户名": "Copy the author's Discord username",
+"Discord 用户名已复制": "Discord username copied"
 }
