@@ -32,7 +32,7 @@ const ONLY = new Set(['count', 'dust']); // 没有自己的词表，里面的名
 // 源码：esbuild 去掉注释，再把字符串和模板认出来。写给开发者看的报错、着色器里的注释不算。
 const INSIDE = [/^(简体中文|繁體中文|日本語|漢)$/, /^后台线程/, /^已经离开$/, /^特效出错$/, /^整片粒子出错$/, /^关卡没打开$/, /^下载失败 $/, /^不是 LM2 文件$/, /^精细版没下来/, /^地标没读出来$/, /^做一座地标\.md$/, /^(\.md)?#自己用-blender-建的模型$/, /^精细的地形图没下来/, /^没下来：/, /^高度图大小不对$/, /^(六边沙盘|白色关卡图|夜色战区)$/, /^(系统|批次|粒子|上限| ?泛光|星空|九)$/, /^阿八嚓/, /^一二三$/, /^零一二三四五六七八九$/, /^十$/, /^修女$/, /^自己建的模型$/, /^<(circle|path) /, /^[、\u3000]$/];
 export function strings(code) {
-  const s = transformSync(code, { charset: 'utf8', minifyWhitespace: true }).code, out = [], bare = []; let i = 0, last = '';
+  const s = transformSync(code, { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code, out = [], bare = []; let i = 0, last = '';
   const template = tagged => { let key = '', n = 0; for (i++; i < s.length && s[i] !== '`'; i++) { if (s[i] === '\\') { key += s[i + 1] === 'n' ? '\n' : s[i + 1]; i++; } else if (s[i] === '$' && s[i + 1] === '{') { i += 2; scan('}'); i--; key += `{${n++}}`; } else key += s[i]; } i++; (tagged ? out : bare).push(key); };
   const scan = end => { let deep = 0; last = ''; for (; i < s.length;) { const c = s[i];
     if (c === '"' || c === "'") { let v = ''; for (i++; i < s.length && s[i] !== c; i++) { if (s[i] === '\\') { i++; v += { n: '\n', t: '\t' }[s[i]] ?? s[i]; } else v += s[i]; } i++; out.push(v); last = '"'; }
@@ -55,7 +55,7 @@ export function look(g = 'en') { const T = TABLE(g), J = n => `${g}/${n}.json`;
   for (const r of N) { if (seen.has(r.zh)) bad.push(`${T} 里“${r.zh}”写了两遍`); seen.add(r.zh); if (!/^(官方|非官方)$/.test(r.sure)) bad.push(`${T} 里“${r.zh}”要写“官方”或“非官方”`); }
   const { need, bare } = found ||= ui(); for (const [f, v] of bare) bad.push(`${f} 里带变量的字要写成 tr\`…\`，不然别的语言里是中文：${v.trim().slice(0, 40)}`); for (const k of need) if (!U[k] && !named[k]) miss('ui', k);
   const used = new Map(); for (const [n, pick] of Object.entries(DATA)) { const W = ONLY.has(n) ? {} : word(n, g), all = new Set(pick(JSON.parse(text(at('public/data', n + '.json')))).filter(v => typeof v === 'string' && HAN.test(v))); used.set(n, all); for (const k of all) if (!W[k] && !named[k] && !U[k]) miss(ONLY.has(n) ? 'names' : n, k); }
-  const server = fs.existsSync(at('server/door.mjs')) ? ['door', 'work'].map(n => text(at('server', n + '.mjs'))).join() : '';
+  const server = fs.existsSync(at('server/door.mjs')) ? ['door', 'work', 'votes'].map(n => text(at('server', n + '.mjs'))).join() : '';
   for (const n of ['ui', ...Object.keys(DATA).filter(n => !ONLY.has(n))]) { const W = word(n, g); for (const [k, v] of Object.entries(W)) { if (n === 'ui' ? !need.has(k) && !server.includes(k) && ![...used.values()].some(s => s.has(k)) : !used.get(n).has(k)) (spare[n] ||= new Set()).add(k);
     if (!v) continue; if (holes(k) !== holes(v) && n === 'ui') bad.push(`${J(n)} 里译文的 {0}、{1} 和原文对不上：${k.slice(0, 40)}`); const w = wrong(g, v); if (w) bad.push(`${J(n)} 的译文里${w}：${v.slice(0, 50)}`); } }
   for (const r of N) { const w = wrong(g, r.en); if (w) bad.push(`${T} 的译名里${w}：${r.en}`); }

@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { LOCKED, places, inside, pin, tidy, advert } from '../src/map/marks-text.mjs';
 import { MARKED } from '../src/shared/maps.mjs';
 import { Box, RULES } from './votes-rules.mjs';
-const E = process.env, PORT = +(E.PORT || 8789), INNER = +(E.INNER || 8790), HOST = E.HOST || '0.0.0.0', INNER_HOST = E.INNER_HOST || HOST, STATE = E.STATE || '/state', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SITE = (E.SITE || new URL(MAP).origin).split(','), DATA = E.DATA || MAP + 'data/', BITS = +(E.BITS || 16), TICK = +(E.TICK || 30000), R = { ...RULES, ...JSON.parse(E.RULES || '{}') };
+const E = process.env, PORT = +(E.PORT || 8789), INNER = +(E.INNER || 8790), HOST = E.HOST || '0.0.0.0', INNER_HOST = E.INNER_HOST || HOST, STATE = E.STATE || '/state', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SITE = (E.SITE || new URL(MAP).origin + ',https://atlas.050818.xyz').split(','), DATA = E.DATA || MAP + 'data/', BITS = +(E.BITS || 16), TICK = +(E.TICK || 30000), R = { ...RULES, ...JSON.parse(E.RULES || '{}') };
 const HOUR = 36e5, DAY = 864e5, LIMIT = { votes: 300, spotVotes: 20, netVotes: 600, joins: 20, lives: 20, allLives: 1000, day: 20000, /* 每小时：一个人投几次、同一处改几次、一个网络投几次。一个人在一处始终只算一票，放宽总数是为了连着标很多处的人 */ ...JSON.parse(E.LIMIT || '{}') };
 const no = (code, t) => Object.assign(Error(t), { code });
 fs.mkdirSync(STATE, { recursive: true });

@@ -296,7 +296,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #polling .main { flex: none; min-height: var(--h2); padding: 0 20px; background: var(--main); color: var(--main-ink); }
 /* 在标的时候，顶上那排地图名还在，换图就靠它 */
 .placing.polling .maps { visibility: visible; } .maps a[hidden] { display: none; }
-body:has(#polling:not([hidden])) #ways { display: none; } body:has(#polling:not([hidden])) #snack { bottom: 156px; }
+body:has(#polling:not([hidden])) #snack { bottom: 156px; }
 @media (max-height: 560px) { #polling { bottom: 64px; padding: 4px 4px 4px 12px; } body:has(#polling:not([hidden])) #snack { bottom: 128px; } }
 @media (max-width: 600px) and (orientation: portrait) { #polling { left: 12px; right: 12px; bottom: calc(var(--foot) + 68px); width: auto; transform: none; } body:has(#polling:not([hidden])) #snack { bottom: calc(var(--foot) + 140px); } }
 /* 大家标的位置：一行一处，底下一条淡淡的底色是占几成 */

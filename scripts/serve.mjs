@@ -1,6 +1,6 @@
 // node scripts/serve.mjs [--port=4173] [--local] [--votes=4299]   本机预览，只监听 127.0.0.1；改了 src 或 public 会自动重做，刷新页面就能看到。
 // --chat=端口 接上本机的聊天室（server/chat/room.mjs），网页从同源的 /map-chat 连它。写网址（https://pgr.050818.xyz/map-chat）就接上服务器上那个，说的话别人真能看到。
-// --votes=端口 接上本机的计票程序（server/votes.mjs），网页从同源的 /map-marks 访问它。一条命令全开好用 scripts/play.mjs。
+// --votes=端口 接上本机的计票程序（server/votes.mjs），网页从同源的 /map-marks 访问它。写网址（https://pgr.050818.xyz/map-marks）就接上服务器上那个，投的是真的票，一家人算同一个网络。一条命令全开好用 scripts/play.mjs。
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { make } from './build.mjs';
 
-const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), votes = +arg('votes', 0), chat = arg('chat', '0') === '0' ? '' : arg('chat'), room = /^https:/.test(chat) ? new URL(chat) : null, here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
+const root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, port = +arg('port', 4173), out = path.join(root, '.preview-' + port), base = arg('base', '/'), local = process.argv.includes('--local'), votes = arg('votes', ''), live = /^https:/.test(votes) ? new URL(votes) : null, chat = arg('chat', '0') === '0' ? '' : arg('chat'), room = /^https:/.test(chat) ? new URL(chat) : null, here = fs.existsSync(path.join(root, 'level/list.json')); // 本机有关卡仓库的克隆就读本机的，没有就读线上的
 const types = { '.md': 'text/markdown; charset=utf-8', '.ps1': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 let busy = Promise.resolve(), timer; const redo = () => busy = busy.then(() => make({ base, out, local, here, votes: votes ? '/map-marks' : '', chat: chat ? '/map-chat' : '' })).catch(e => console.error('没做成：', e.message)); await redo();
 for (const d of ['src', 'public', 'docs/英文译名.md']) fs.watch(path.join(root, d), { recursive: !d.endsWith('.md') }, () => { clearTimeout(timer); timer = setTimeout(redo, 150); });

@@ -4,7 +4,7 @@ name: pgr-map-chat
 services:
   chat:
     image: node:24-bookworm-slim
-    command: node server/chat/room.mjs --port=8791 --host=0.0.0.0 --state=/state --origins=https://gray-raven-fan-club.github.io,https://pgr.050818.xyz
+    command: node server/chat/room.mjs --port=8791 --host=0.0.0.0 --state=/state --origins=https://gray-raven-fan-club.github.io,https://atlas.050818.xyz,https://pgr.050818.xyz
     working_dir: /app
     user: "1001:1001"
     restart: unless-stopped
