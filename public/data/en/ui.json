@@ -804,5 +804,11 @@
 "你已经投给这里了": "Your vote is here",
 "投给第 {0} 处，现在 {1} 票": "Vote for spot {0}, votes: {1}",
 "点气泡或空白处，再确认": "Tap a bubble or the map, then confirm",
-"在地图上点一下，再确认": "Tap the map, then confirm"
+"在地图上点一下，再确认": "Tap the map, then confirm",
+"已采纳，大家都看到这里": "Accepted, shown to everyone",
+"等大家确认，{0}/3 票": "Waiting for votes, {0}/3",
+"票够了，还要别的网络也有人投": "Needs a vote from another network",
+"原来的位置票更多或一样多": "The original spot has as many or more votes",
+"别处票更多，大家看到的是那里": "Another spot has more votes",
+"别处票更多，也还在等大家确认": "Another spot leads, not accepted yet"
 }
