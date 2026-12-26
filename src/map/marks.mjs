@@ -3,7 +3,7 @@
 // 每张图是单独的网页，标在哪张图上的就由那张图立出来，这里 on 里只有这一张图上的。换图就是跳到那一页接着标。
 // 接上了计票程序（VOTES，构建时给）就是大家一起标：点下去算一票，大家马上看到，地图上立的是票最多的那处，见 crowd.mjs 和 votes.mjs。没接上就和下面说的一样。
 // 只存在这个浏览器里（localStorage）。要给别人看就复制链接，或者复制成文字贴到群里，写法都在 marks-text.mjs。
-import { el, btn, icon, copy, say, look, small, tall, GROUP, tr, finds } from '../shared/shell.mjs';
+import { el, btn, icon, copy, say, look, small, tall, GROUP, tr, finds, input } from '../shared/shell.mjs';
 import { MAPS, MARKED, bid } from '../shared/maps.mjs';
 import { clamp } from './engine.mjs';
 import { LOCKED, pin, inside, read, write, km, near, full, text, on as mapOf } from './marks-text.mjs';
@@ -16,7 +16,7 @@ const SAME = ['name', 'full', 'kind', 'desc', 'first', 'lm', 'turn', 'k', 'light
 
 // all：能标的地点，见 marks-text.mjs 的 places。ui 是地图那边给的几样东西：names 文字层，card 开卡片，closed 关掉现在开着的，room 给卡片让位，back 回到路线的那一站。
 export function marking({ m, all, dark: hidden, visible, ui }) {
-  const mine = new Map(), on = new Map(), known = id => all.has(id), spot = id => all.get(id).at, here = id => spot(id) && mapOf(spot(id)) === bid ? m.byId.get(id) : null, dark = id => hidden(all.get(id).data); let theirs = null, placing = null, back = '';
+  const mine = new Map(), on = new Map(), known = id => all.has(id), spot = id => all.get(id).at, here = id => spot(id) && mapOf(spot(id)) === bid ? m.byId.get(id) : null, dark = id => hidden(all.get(id).data); let theirs = null, placing = null, sits = null, back = '';
   const load = () => { try { const got = read(localStorage.getItem(KEY) || '', known); mine.clear(); for (const [id, ...at] of got) mine.set(id, at); } catch { /* 存不了就只管这一次 */ } }; load();
   // 别的标签页里标了、或者按后退回到这一页时，这里记着的可能是旧的
   const fresh = () => { load(); sync(); }; addEventListener('storage', e => { if (e.key === KEY || e.key === null) fresh(); }); addEventListener('pageshow', e => { if (e.persisted) fresh(); });
@@ -60,14 +60,13 @@ export function marking({ m, all, dark: hidden, visible, ui }) {
   // 开始标一处。先选在哪张图：标过的、已经在图上的、资料里写了大概的，替人选好；不知道的就是眼前这张。选别的图就跳到那一页接着标，stay 是已经选过了，不再替人换。
   // from：标完或者不标了，直接回到地面那一页的这个 hash，不开卡片。
   const locked = id => !!people && !people.off && LOCKED.has(id), begin = (id, { back: from = '', stay = false } = {}) => { if (!known(id) || dark(id)) return; if (locked(id)) { say(FIXED); return; } if (voted() && !from) { polls.visit(id); return; } const go = k => leaf(k, 'mark-' + id + '/' + encodeURIComponent(from)), at = mine.get(id) || spot(id), k = at ? mapOf(at) : all.get(id).near || bid; if (!stay && k !== bid) { go(k); return; }
-    ui.closed(); placing = id; back = from; people?.ready(); document.body.classList.add('placing'); const seg = el('div', 'seg', MARKED.map(k => { const b = btn('', '', () => { if (k !== bid) go(k); }, MAPS[k][0]); b.setAttribute('aria-pressed', k === bid); return b; })); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', tr('在哪张图上'));
-    tell(seg, el('span', '', tr`选好图，点一下“${all.get(id).data.name}”该在的位置`), btn('', '', cancel, '不标了')); };
-  const end = () => { placing = null; back = ''; document.body.classList.remove('placing'); calm(); }, home = h => { if (bid === 'earth') ui.back(h); else leaf('earth', h); };
+    ui.closed(); placing = id; sits = null; back = from; people?.ready(); document.body.classList.add('placing'); const seg = el('div', 'seg', MARKED.map(k => { const b = btn('', '', () => { if (k !== bid) go(k); }, MAPS[k][0]); b.setAttribute('aria-pressed', k === bid); return b; })); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', tr('在哪张图上'));
+    const word = el('span', '', tr`选好图，点一下“${all.get(id).data.name}”该在的位置`), yes = btn('main', '', sure, '确认'); yes.disabled = true; told = () => { word.textContent = tr('不对就点别处，对了点确认'); yes.disabled = false; if (input.keys) yes.focus({ preventScroll: true }); }; tell(seg, word, btn('', '', cancel, '不标了'), yes); };
+  let told = null; const end = () => { placing = sits = null; back = ''; ui.clear(); document.body.classList.remove('placing'); calm(); }, home = h => { if (bid === 'earth') ui.back(h); else leaf('earth', h); };
   const cancel = () => { const h = back; end(); if (h) home(h); };
-  // 点到地图上：正在标就落在这里，返回 true，地图那边就不再当成普通的点。
-  const tap = (x, y, kind) => { if (!placing) return false; const g = m.board ? m.aim(x, y, 0) /* 别的图上标的都立在底面，按底面算，不然挨着高处的地标会偏 */ : m.pick(x, y), at = g && pin(...bid === 'earth' ? m.back(...g) : g, bid); if (!at || !inside(at)) { say(bid === 'earth' ? '点在地图里面才行' : '离得太远了，靠近中间一点'); return true; }
-    if (!ui.sure(x, y, kind)) return true; /* 手指要点两下，第一下先看清是哪里 */
-    const id = placing, h = back; load(); if (theirs?.delete(id) && !theirs.size) theirs = null; mine.set(id, at); save(); if (voted()) people.vote(id, at); end(); sync(); if (h) { say('标好了'); home(h); return true; } if (voted()) { polls.pick(id, at); return true; } card(id, false); ui.reveal(on.get(id)); return true; };
+  // 点到地图上：正在标就先选在这里，点“确认”才标上。返回 true，地图那边就不再当成普通的点。
+  const tap = (x, y) => { if (!placing) return false; const g = m.board ? m.aim(x, y, 0) /* 别的图上标的都立在底面，按底面算，不然挨着高处的地标会偏 */ : m.pick(x, y), at = g && pin(...bid === 'earth' ? m.back(...g) : g, bid); if (!at || !inside(at)) { say(bid === 'earth' ? '点在地图里面才行' : '离得太远了，靠近中间一点'); return true; } sits = at; ui.pin(x, y); told(); return true; };
+  const sure = () => { if (!placing || !sits) return; const id = placing, h = back, at = sits; load(); if (theirs?.delete(id) && !theirs.size) theirs = null; mine.set(id, at); save(); if (voted()) people.vote(id, at); end(); sync(); if (h) { say('标好了'); home(h); return; } if (voted()) { polls.pick(id, at); return; } card(id, false); ui.reveal(on.get(id)); };
   const voted = () => !!people && !people.closed;
   const take = id => { load(); mine.delete(id); save(); people?.my(id) && people.vote(id, null); if (!polls || people.off) ui.closed(); sync(); say('撤掉了'); };
   const keep = () => { load(); for (const [id, a] of theirs) mine.set(id, a); theirs = null; save(); calm(); ui.closed(); sync(); say('存好了，只在这个浏览器里'); };

@@ -236,8 +236,8 @@ if (one === 'marks') {
 await Promise.all([['电脑', 1440, 900, false, 'paper'], ['手机横屏', 844, 390, true, 'night'], ['手机竖屏', 390, 844, true, 'sand']].map(async ([tag, w, h, touch, look]) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   const click = s => touch ? p.locator(s).first().tap() : p.locator(s).first().click(), saved = () => p.evaluate(() => localStorage.getItem('pgr-map-marks')), stood = () => p.waitForFunction(() => marking.list[0]?.mesh, null, { timeout: 20000 });
-  // 手指标地点要点两下：第一下写出那里是哪，还没标；隔一会儿点回同一处才标上
-  const poke = async (x, y) => { if (!touch) return p.mouse.click(x, y); await p.touchscreen.tap(x, y); await p.waitForTimeout(450); ok(await p.evaluate(() => marking.placing && /再点一下/.test(document.querySelector('#point:not([hidden])')?.textContent)), tag + ' 点第一下只写出那里是哪'); await p.touchscreen.tap(x, y); };
+  // 点地图只是选位置，写出那里是哪；点“确认”才标上
+  const poke = async (x, y) => { const was = await saved(); await (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y)); await p.waitForTimeout(450); ok(await p.evaluate(() => marking.placing && /确认/.test(document.querySelector('#point:not([hidden])')?.textContent)) && await saved() === was, tag + ' 点地图只是选位置，还没标上'); await click('#marking .main'); };
   const put = async (la, lo) => { const [x, y] = await p.evaluate(([la, lo]) => { const [x, z] = map.at(la, lo); return map.project(x, Math.max(0, map.ground(x, z)), z); }, [la, lo]); await poke(x, y); };
   try {
     await p.goto(url + 'lost/?still&look=' + look + '#constanze'); await p.waitForSelector('html[data-ready]'); await p.waitForSelector('#card.in .ask'); await p.waitForTimeout(500); await click('#card .ask'); await p.waitForURL(/map\//); await p.waitForSelector('html[data-ready]'); await p.waitForSelector('#marking:not([hidden])'); await p.waitForTimeout(2500); ok(/点一下/.test(await p.textContent('#marking')), tag + ' 从“位置不详”的卡片点过去，提示点一下地图');
