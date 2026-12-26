@@ -4,7 +4,7 @@
 // 连着标：从“标注”面板进来，标完一个自动到下一个，那条上多一对前后箭头，写原因的框不自动展开。没标的、跳过的都不会丢，下次接着来。
 // 换到别的图标，用顶上原来那排地图名。写原因在卡片里自己投的那一行下面。手机上标的时候卡片先收起，确认了再打开。
 import { el, btn, icon, tr, say, input, copy, small, tall, lang, pageUrl } from '../shared/shell.mjs';
-import { MAPS, MARKED, bid, mapUrl } from '../shared/maps.mjs';
+import { MAPS, MARKED, bid } from '../shared/maps.mjs';
 import { on as mapOf, near, apart, pin, inside, km, tidy, advert, WHY } from './marks-text.mjs';
 import { INK, FONT, spotter, ripples, strings } from './votes.mjs';
 const MANY = 6, HIGH = 26, FEW = 5;
@@ -53,7 +53,7 @@ export function voting({ m, people, all, spot, dark, ui, mine, placing, leaf, fi
   // 换掉盒子里的东西，写原因的框要是还在，就在原地不动
   const swap = (box, kids) => { const i = kids.indexOf(form); if (i < 0 || form.parentNode !== box) { box.replaceChildren(...kids); return; } for (const k of [...box.childNodes]) if (k !== form) k.remove(); form.before(...kids.slice(0, i)); form.after(...kids.slice(i + 1)); };
   // 顶上那排地图名：在标的时候接着标同一个地点，写上那张图有几处；“位置不详”没地方可标，收起来
-  const tabs = () => { const s = now && people.of(now); document.querySelectorAll('#head .maps a').forEach((a, i) => { const k = Object.keys(MAPS)[i], n = s && k !== bid ? s.c.filter(c => mapOf(c.at) === k).length : 0; a.href = pageUrl(mapUrl(k)) + (now ? '#votes-' + now : ''); a.textContent = tr(MAPS[k][0]) + (n ? ' ' + tr`${n} 处` : ''); a.hidden = !!now && !MARKED.includes(k); }); document.body.classList.toggle('polling', !!now); };
+  const tabs = () => { const s = now && people.of(now); document.querySelectorAll('#head .maps a').forEach((a, i) => { const k = Object.keys(MAPS)[i], n = s && k !== bid ? s.c.filter(c => mapOf(c.at) === k).length : 0; a.href = pageUrl(MAPS[k][1]) + (now ? '#votes-' + now : ''); a.textContent = tr(MAPS[k][0]) + (n ? ' ' + tr`${n} 处` : ''); a.hidden = !!now && !MARKED.includes(k); }); document.body.classList.toggle('polling', !!now); };
   const fill = () => { const id = now, me = people.my(id), o = chosen(), pick = o && (o.mine ? '你已经投给这里了' : o.old ? '原来的位置就对' : o.no ? tr`投给第 ${o.no} 处，现在 ${o.n} 票` : spell(o.at).filter(Boolean).join(' ')), t = people.closed ? '投票暂时停了，已经投的还在' : word || (!people.live ? '现在连不上，看到的是上次的' : pick || (me && !me.sent ? '正在发出去' : run ? spots(id).length ? '点气泡或另标' : '点地图标位置' : spots(id).length ? '点气泡或空白处，再确认' : '在地图上点一下，再确认')), text = (run && !word ? `${run.i + 1}/${run.ids.length} · ` : '') + tr(t); prev.hidden = next.hidden = !run; prev.disabled = !run?.i; bar.classList.toggle('run', !!run); done.disabled = !o || people.closed; done.textContent = tr(o?.mine ? '撤掉' : '确认'); title.textContent = tr(all.get(id).data.name); if (hint.textContent !== text) hint.textContent = text; bar.setAttribute('aria-label', tr('投票')); tabs(); };
   const quit = () => { if (!now) return false; now = draft = null; ui.clear(); word = ''; run = null; put(tabbed, RUN, null); tabs(); hits = []; bar.hidden = true; document.body.classList.remove('placing'); calm(); relist(); return true; }, leave = () => { const id = now; if (!quit()) return; if (!small && !tall) { if (!ui.picked()) ui.leave(); return; } show(id); (node?.e.querySelector('.poll.on') || node?.e)?.scrollIntoView({ block: 'center' }); }; // 手机上回到卡片，停在自己那一行
   // 把几处都放进画面。从链接直接打开时票还没收到，等收到了再放一次

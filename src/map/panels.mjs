@@ -19,7 +19,7 @@ export function panels(ctx) {
   const make = {
     events() { const body = el('div', 'evs'), fill = () => { body.replaceChildren(...d.eras.flatMap(era => { const es = list().filter(e => e.era === era); return es.length ? [el('section', '', el('h3', '', era.name, el('small', '', era.span)), ...es.map(row))] : []; })); if (!body.children.length) body.append(el('p', 'none', '没有符合的事。')); if (lit) mark(lit); };
       const eras = el('div', 'eras', d.eras.map(era => btn('', '', () => { const i = d.eras.filter(e => list().some(v => v.era === e)).indexOf(era), s = body.children[i]; if (s?.tagName === 'SECTION') box.querySelector('.scroll').scrollTo({ top: s.offsetTop - 4, behavior: 'smooth' }); }, era.name))), sw = el('input', ''); sw.type = 'checkbox'; sw.checked = only; sw.onchange = () => { only = sw.checked; fill(); };
-      const pick = people(v => { who = v; fill(); if (v) route.person(v); else route.stop(); ctx.redraw(); }); fill(); return frame('年表', '事件', '点一件事，地图会飞到它发生的地方。', eras, el('div', 'tools', pick, el('label', '', sw, '只看图上有的')), body); },
+      const pick = people(v => { who = v; fill(); if (v) route.person(v); else route.stop(); ctx.redraw(); }); fill(); return frame('地图', '年表', '点一件事，地图会飞到它发生的地方。', eras, el('div', 'tools', pick, el('label', '', sw, '只看图上有的')), body); },
     search() { const q = el('input', 'field'), out = el('div', 'evs'); q.type = 'search'; q.placeholder = tr('地点、人物、剧情、章节'); q.setAttribute('aria-label', tr('搜索')); q.autocomplete = 'off'; q.value = asked;
       const hit = (ico, name, sub, run) => btn('hit', '', run, typeof ico === 'string' ? icon(ico) : ico, el('span', '', el('b', '', name), el('small', '', sub)));
       // 一组结果：[对得多准, 做出这一条]。对得越准越靠前，一次先放几条，其余点开再看
