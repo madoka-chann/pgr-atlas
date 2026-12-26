@@ -474,6 +474,7 @@
 "处理这个模型时出错了，换一种方式导出再试": "Something went wrong while processing this model. Export it another way and try again",
 "收件的程序出错了，过会儿再试": "The server ran into an error. Try again later",
 "等你来标": "Yours to pin",
+"图上先给它找了个空处放着，不是真的位置。": "It sits in an empty spot on the map for now, not its real location.",
 "位置不明": "Location unknown",
 "你标在{0}": "You pinned it on {0}",
 "在{0}里": "Inside {0}",
