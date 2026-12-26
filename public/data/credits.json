@@ -123,7 +123,8 @@
 "heliou-manor": [{"did":"make","who":"madoka-chann"}],
 "looted-snow-reserve": [{"did":"make","who":"madoka-chann"}],
 "spelman-manor": [{"did":"make","who":"madoka-chann"}],
-"derelict-prison": [{"did":"make","who":"madoka-chann"}]
+"derelict-prison": [{"did":"make","who":"madoka-chann"}],
+"subway-015": [{"did":"fix","who":null,"what":"测试上传流程，不合并"}]
 },
 "todo": []
 }
