@@ -199,8 +199,8 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 
 ## 来源和权利
 
-- 项目灵感：[LotrProject](https://lotrproject.com/)。与它和它的作者无关，没有用它的图片和文字。
-- 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪），几处年份参考了民间年表，用到的地方在卡片上写明。
+- 项目灵感：[LotrProject](https://lotrproject.com/)。
+- 阅读顺序参考了[战双帕弥什剧情小站](https://pgr-story-931206.bolt.host/)（作者 B 站 @冬凌寒冰雪）
 - 地形用 NOAA 的 ETOPO5，海岸线、湖泊、河流、国界和海域名用 [Natural Earth](https://www.naturalearthdata.com/)（公有领域）。
 - [three.js](https://threejs.org/)（MIT）、[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh)（MIT）、[Phosphor Icons](https://phosphoricons.com/)（MIT）、[driver.js](https://driverjs.com/)（MIT，第一次进地图的引导）、[esbuild](https://esbuild.github.io/)（MIT）。
 - 添加到桌面的部分步骤和图示改自 [pwa-add-to-homescreen](https://github.com/philfung/add-to-homescreen)（MIT，Philip Fung），许可全文在 `src/shared/browsers.mjs` 开头。
