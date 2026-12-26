@@ -810,5 +810,6 @@
 "原来的位置票更多或一样多": "The original spot has as many or more votes",
 "别处票更多，大家看到的是那里": "Another spot has more votes",
 "别处票更多，也还在等大家确认": "Another spot leads, not accepted yet",
-"想再看，到“菜单”里点“重看引导”": "To see the tour again, open \"Menu\" and tap \"See it again\""
+"想再看，到“菜单”里点“重看引导”": "To see the tour again, open \"Menu\" and tap \"See it again\"",
+"去“{0}”看这件事": "See this event on the \"{0}\" map"
 }
