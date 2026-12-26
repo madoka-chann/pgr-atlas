@@ -15,7 +15,7 @@ const FAR = 2600, WALK = [3, 6]; // 镜头最远退到哪；一段路走几秒
 export function walk({ m, line, ui }) {
   const body = document.body, put = (t, id, c = '') => { const e = body.appendChild(el(t, c)); e.id = id; e.hidden = true; return e; }, box = put('section', 'walk', 'sheet'), tale = put('div', 'tale'), dock = put('div', 'dock'), peek = put('aside', 'peek', 'sheet'), all4 = [box, tale, dock, peek]; box.setAttribute('aria-label', tr('沿路线走')); tale.setAttribute('aria-live', 'polite'); peek.setAttribute('role', 'dialog');
   // stations 是所有的站，一拨人挨着一拨人；order 是按剧情先后排的次序；list 是现在这种看法要走的站；only 是只跟着第几拨，null 是一起看；T 是每一拨走到了第几步
-  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), shown = new Set(), adrift = 0, back = false, run = 0, names = new Set();
+  let groups = [], stations = [], order = [], list = [], only = null, at = -1, T = [], playing = false, timer = 0, moving = false, tiles = new Map(), shown = new Set(), sites = [], adrift = 0, back = false, run = 0, names = new Set();
   const hand = () => small || tall, main = s => line.seat(s.stops[0]) || s.stops.map(line.seat).find(Boolean) || null, spots = s => s.stops.map(line.seat).filter(Boolean), lost = s => s.stops.filter(q => !line.placed(q)), key = q => line.keyOf(q), of = (i, k) => stations.find(s => s.i === i && s.k === k);
   const rest = () => { clearTimeout(timer); timer = 0; };
   // 自动播放：走到了，留够读完这段字的时间再走
@@ -49,7 +49,7 @@ export function walk({ m, line, ui }) {
 
   // 小图：挂在暂放的那一点底下，跟着地图走
   const thumb = q => { const src = ui.shot(q); if (!src) return el('div', 'shot none', icon('question')); const i = el('img', 'shot'); i.src = src; i.alt = ''; i.onerror = () => i.replaceWith(icon('cube')); return i; }, high = p => p.mesh ? p.y : Math.max(0, m.ground(p.x, p.z)) + 1, box4 = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
-  const lay = () => { names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); shown = new Set(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', tr(ui.label(q)) + tr('，') + tr(ui.where(q)), () => open(q), thumb(q), el('span', '', ui.label(q))); b.p = line.seat(q); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); for (const b of tiles.values()) { b.w = b.offsetWidth; b.h = b.offsetHeight; b.hidden = true; } };
+  const where = () => list.flatMap(s => s.stops.map(line.seat)), lay = () => { sites = where(); names = new Set(list.flatMap(s => s.stops.flatMap(q => [q.id, q.at])).filter(Boolean)); tiles = new Map(); shown = new Set(); for (const s of list) for (const q of lost(s)) if (!q.none && !tiles.has(key(q))) { const b = btn('tile', tr(ui.label(q)) + tr('，') + tr(ui.where(q)), () => open(q), thumb(q), el('span', '', ui.label(q))); b.p = line.seat(q); tiles.set(key(q), b); } dock.replaceChildren(...tiles.values()); dock.hidden = !tiles.size; body.classList.toggle('docked', tiles.size > 0); for (const b of tiles.values()) { b.w = b.offsetWidth; b.h = b.offsetHeight; b.hidden = true; } };
   // 先后次序：正讲的、刚离开的、每个人现在在的，再是接下来要去的，最后是走过的
   const first = () => { const out = new Set(), add = s => { for (const q of s ? lost(s) : []) if (!q.none) out.add(key(q)); }, s = list[at]; add(s); add(of(s.i, s.k - 1)); groups.forEach((g, i) => { if (only == null || only === i) add(of(i, Math.max(0, T[i]))); }); for (let j = at + 1; j < list.length; j++) add(list[j]); for (let j = at - 1; j >= 0; j--) add(list[j]); return out; };
   // 按镜头停下来以后的画面，看哪几张摆得开。正讲的那张总在
@@ -94,6 +94,8 @@ export function walk({ m, line, ui }) {
     // 标完位置，马上要回到路线
     back() { back = true; },
     stop() { run++; rest(); m.land(); at = -1; list = []; playing = moving = false; m.far = 0; for (const e of all4) e.hidden = true; tale.classList.remove('away'); body.classList.remove('walking', 'docked', 'peeking', 'hand'); },
+    // 走着走着，大家标的位置才下载完，或者有人改了：有了位置的就从暂放的地方搬过去
+    refit() { if (at < 0) return; const now = where(); if (now.length === sites.length && now.every((p, i) => p === sites[i])) return; line.settle(); lay(); draw(); if (moving) m.land(); const to = still(); if (to) m.fly(to, { least: 1.4 }); seat(true); adrift = .3; },
     // 自己动了地图：自动播放停下，镜头交给他，人照样走完
     free() { if (at >= 0) { pause(); adrift = 1e-3; } } };
 }

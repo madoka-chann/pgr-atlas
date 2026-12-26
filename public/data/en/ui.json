@@ -789,5 +789,6 @@
 "等太久了，再试一次": "Took too long. Try again",
 "没算对": "That check didn't work. Try again",
 "没有这个地点": "No such place",
-"位置不对": "That spot isn't valid"
+"位置不对": "That spot isn't valid",
+" · {0} 票，未确认": " · votes: {0}, not confirmed"
 }
