@@ -2,10 +2,10 @@
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
-// 第一次进地图的引导：最多五步，指着真的按钮说能做什么。看过、跳过都不再出现，菜单里能重看。
+// 第一次进地图的引导：最多五步，指着真的按钮说能做什么。看过、跳过都不再出现，菜单里能重看；没看完就退出的，说一声去哪里重看。
 // 弹框和挖洞的遮罩用 driver.js（MIT），真要引导时才下载；样子在 first.css，全是本站的，没用它自带的样式。
 // 用到的功能不在、按钮这时候看不见，那一步就跳过，步数跟着少。
-import { el, btn, icon, tr } from '../shared/shell.mjs';
+import { el, btn, icon, tr, say } from '../shared/shell.mjs';
 const KEY = 'pgr-map-tour', seen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; /* 存不了就别每次都来 */ } }, done = () => { try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } };
 const tall = e => !!e && e.offsetHeight > e.offsetWidth, wait = ms => new Promise(f => setTimeout(f, ms)), shown = e => !!e?.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.offsetWidth > 0;
 
@@ -27,12 +27,12 @@ export function first({ m, at, votes, models, clear, idle }) {
   ].filter(s => shown(s[0]));
 
   async function start(again) {
-    if (busy) return; busy = true; let css, over = () => {}; const end = new Promise(f => { over = f; });
+    if (busy) return; busy = true; let css, left = 0, over = () => {}; const end = new Promise(f => { over = f; });
     try { const [{ driver }] = await Promise.all([import('driver.js'), new Promise((f, no) => { css = document.createElement('link'); css.rel = 'stylesheet'; css.href = BASE + 'map/first.css'; css.onload = f; css.onerror = no; document.head.append(css); })]);
       const steps = again || idle() ? list() : []; if (!steps.length) { css.remove(); return false; } // 下载的时候已经点开别的了，就不打断，下次再说
       // 框里的字直接写进去，不走它的 innerHTML；“跳过”从右上角挪到按钮那一排
-      const fill = (p, { index }) => { const [, name, text] = steps[index], last = index === steps.length - 1; p.title.textContent = tr(name); p.description.textContent = tr(text); p.title.style.display = p.description.style.display = 'block'; p.closeButton.textContent = tr('跳过'); p.closeButton.hidden = last; p.footerButtons.prepend(p.closeButton); p.previousButton.hidden = !index; p.wrapper.classList.add('sheet'); };
-      tour = driver({ steps: steps.map(([element]) => ({ element, popover: { title: ' ', description: ' ', ...tall(element.closest('#rail')) && { side: 'right', align: 'center' } /* 左栏的放右边，不压住别的按钮 */ } })), animate: true, duration: 250, overlayColor: '#05070c', overlayOpacity: .32, stagePadding: 6, stageRadius: 0, popoverOffset: 10, smoothScroll: false, disableActiveInteraction: true, showProgress: true, progressText: '{{current}} / {{total}}', nextBtnText: tr('下一步'), prevBtnText: tr('上一步'), doneBtnText: tr('知道了'), closeBtnLabel: tr('跳过引导'), onPopoverRender: fill, onDestroyed: () => { done(); over(true); } });
+      const fill = (p, { index }) => { const [, name, text] = steps[index], last = index === steps.length - 1; left = !last; p.title.textContent = tr(name); p.description.textContent = tr(text); p.title.style.display = p.description.style.display = 'block'; p.closeButton.textContent = tr('跳过'); p.closeButton.hidden = last; p.footerButtons.prepend(p.closeButton); p.previousButton.hidden = !index; p.wrapper.classList.add('sheet'); };
+      tour = driver({ steps: steps.map(([element]) => ({ element, popover: { title: ' ', description: ' ', ...tall(element.closest('#rail')) && { side: 'right', align: 'center' } /* 左栏的放右边，不压住别的按钮 */ } })), animate: true, duration: 250, overlayColor: '#05070c', overlayOpacity: .32, stagePadding: 6, stageRadius: 0, popoverOffset: 10, smoothScroll: false, disableActiveInteraction: true, showProgress: true, progressText: '{{current}} / {{total}}', nextBtnText: tr('下一步'), prevBtnText: tr('上一步'), doneBtnText: tr('知道了'), closeBtnLabel: tr('跳过引导'), onPopoverRender: fill, onDestroyed: () => { done(); if (left) say('想再看，到“菜单”里点“重看引导”'); over(true); } });
       tour.drive(); return await end;
     } catch (e) { console.error(e); css?.remove(); return false; } // 没下来就算了，不耽误看地图
     finally { tour = null; busy = false; document.getElementById('first-spot')?.remove(); }

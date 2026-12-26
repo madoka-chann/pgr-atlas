@@ -166,6 +166,10 @@ npm run dev
 
 Then open <http://127.0.0.1:4173/en/>.
 
+## Contributors
+
+<a href="https://github.com/madoka-chann/pgr-atlas/graphs/contributors"><img src="https://contrib.rocks/image?repo=madoka-chann/pgr-atlas" alt="Contributor avatars"></a>
+
 ## License and rights
 
 The code written for this project is under the [MIT License](LICENSE). That does not cover names, characters, story, models, images, quotes or anything else taken from Punishing: Gray Raven, which belong to their owners. This is a fan project with no affiliation with Kuro Games. Full sources and credits are in the [Chinese README](README.md#来源和权利).
@@ -178,11 +182,11 @@ The code written for this project is under the [MIT License](LICENSE). That does
 [site-tw]: https://atlas.050818.xyz/tw/
 [go-walk]: https://atlas.050818.xyz/en/map/#in-kowloon
 [go-follow]: https://atlas.050818.xyz/en/map/#follow-shengge-1
-[issues-new]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose
-[commits]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/commits/main
-[check]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/actions/workflows/check.yml
+[issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
+[commits]: https://github.com/madoka-chann/pgr-atlas/commits/main
+[check]: https://github.com/madoka-chann/pgr-atlas/actions/workflows/check.yml
 [badge-open]: https://img.shields.io/badge/Open%20the%20map-0b8f8a?style=for-the-badge
 [badge-join]: https://img.shields.io/badge/Help%20build%20it-41494e?style=for-the-badge
-[badge-commit]: https://img.shields.io/github/last-commit/Gray-Raven-Fan-Club/pgr-atlas?style=flat-square&label=last%20commit&labelColor=0a0b0d&color=0b8f8a
-[badge-check]: https://img.shields.io/github/actions/workflow/status/Gray-Raven-Fan-Club/pgr-atlas/check.yml?branch=main&style=flat-square&label=check&labelColor=0a0b0d&color=0b8f8a
+[badge-commit]: https://img.shields.io/github/last-commit/madoka-chann/pgr-atlas?style=flat-square&label=last%20commit&labelColor=0a0b0d&color=0b8f8a
+[badge-check]: https://img.shields.io/github/actions/workflow/status/madoka-chann/pgr-atlas/check.yml?branch=main&style=flat-square&label=check&labelColor=0a0b0d&color=0b8f8a
 [badge-license]: https://img.shields.io/badge/code-MIT-0b8f8a?style=flat-square&labelColor=0a0b0d

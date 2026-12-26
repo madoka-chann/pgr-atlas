@@ -28,7 +28,7 @@ export function timeline({ m, line, ui }) {
     const h = xOf(Math.min(t, N - 1)); x.strokeStyle = x.fillStyle = ink; x.lineWidth = 2; x.beginPath(); x.moveTo(h, 3); x.lineTo(h, H - 3); x.stroke(); x.beginPath(); x.roundRect(h - 6, 1, 12, small ? 7 : 11, 3); x.fill(); };
 
   // 讲到哪一件：字幕、朗读用的说明、网址一起换。拖着的时候网址先不改，松手再改（有的浏览器嫌改得太勤会报错）
-  const tell = () => { const e = now(); if (told === e.r) return; told = e.r; cap.style.setProperty('--c', e.g.c); cap.replaceChildren(el('p', '', el('i', 'dot'), el('b', '', e.name), el('span', '', e.g.who)), el('p', 'text', e.say)); cv.setAttribute('aria-valuenow', e.r + 1); cv.setAttribute('aria-valuetext', `${tr(e.g.who)} ${tr(e.name)}`); const o = tags.find(o => o.p === e.p); if (o.name !== e.name) { o.e.textContent = tr(o.name = e.name); o.w = o.h = 0; } if (!drag) ui.at(); };
+  const tell = () => { const e = now(); if (told === e.r) return; told = e.r; cap.style.setProperty('--c', e.g.c); cap.replaceChildren(el('p', '', el('i', 'dot'), el('b', '', e.name), el('span', '', e.g.who), ui.door(e.p)), el('p', 'text', e.say)); cv.setAttribute('aria-valuenow', e.r + 1); cv.setAttribute('aria-valuetext', `${tr(e.g.who)} ${tr(e.name)}`); const o = tags.find(o => o.p === e.p); if (o.name !== e.name) { o.e.textContent = tr(o.name = e.name); o.w = o.h = 0; } if (!drag) ui.at(); };
   const lit = () => { pp.replaceChildren(icon(playing ? 'pause' : 'play')); pp.title = tr(playing ? '暂停' : '自动播放'); pp.setAttribute('aria-label', pp.title); }, pause = () => { if (on && playing) { playing = false; lit(); } }, play = () => { if (t >= N - 1) t = 0; playing = true; lit(); }, seek = r => { pause(); t = clamp(r, 0, N - 1); tell(); };
   const room = () => on ? Math.max(0, innerHeight - cap.getBoundingClientRect().top) : 0;
   // 大小跟着屏幕走，转屏、改窗口时重排。电脑上开着左边的面板时，时间条窄一点
@@ -38,7 +38,7 @@ export function timeline({ m, line, ui }) {
 
   return { get on() { return on; }, get playing() { return playing; }, get at() { return t; }, get n() { return on ? now().r + 1 : 0; }, get now() { return on ? all[now().j] : null; }, get mark() { return on ? '~' + (now().r + 1) + 't' : ''; }, room, seek, play, pause, go: d => seek(now().r + d),
     // 地图上点了一个地方：是这一章去过的，就跳到下一次有人到那里的时候
-    tap(p) { const e = E.find(e => e.p === p && e.r > t + .1) || E.find(e => e.p === p); if (e) seek(e.r); return !!e; },
+    tap(p) { if (now().p === p) return false; /* 已经在这里了，再点就开它的卡片 */ const e = E.find(e => e.p === p && e.r > t + .1) || E.find(e => e.p === p); if (e) seek(e.r); return !!e; },
     // n 从第几站开始（1 是头一站）；hold 是先停着不放
     start(gs, list, seq, n = 1, hold = false) { this.stop(); all = list; ({ groups: G, events: E } = Z.load(gs, all, seq, ui.faces)); N = E.length; t = clamp(n - 1, 0, N - 1); told = -1; playing = !hold;
       men = G.map(g => { const e = el('div', 'man', face(g.pic || g.who, ui.faces[g.pic])); e.title = tr(g.who); e.style.setProperty('--c', g.c); return e; }); pics = G.map(g => g.pic && Object.assign(new Image(), { src: ui.faces[g.pic] })); cap = el('div', 'cap'); cap.setAttribute('aria-live', 'polite'); cv = el('canvas'); pp = btn('play', '自动播放', () => playing ? pause() : play()); tools = el('div', 'tools', btn('', '复制这一站的链接', () => { pause(); ui.share(); }, icon('link-simple')), btn('', '不走了', ui.stop, icon('x'))); bar = el('div', 'bar sheet', pp, cv); box.replaceChildren(...men, cap, bar); lit();
