@@ -75,8 +75,8 @@ export function walk({ m, line, ui }) {
     if (was && document.activeElement === body) [...box.querySelectorAll('button'), ...tale.querySelectorAll('button')].find(b => b.title === was && !b.disabled)?.focus({ preventScroll: true }); }; // 按钮每换一站重做一次，键盘的焦点留在同一个按钮上
 
   // 点地名或小图：这是哪里，这一站的剧情画面也放在这里，不点就不出来
-  const scenery = q => { const s = list[at], src = s?.stops.includes(q) && ui.pic(s); if (!src) return ''; const i = el('img', 'scene'); i.src = src; i.alt = ''; i.onerror = () => i.remove(); return i; };
-  const open = q => { pause(); peek.replaceChildren(btn('x', '关闭', close, icon('x')), scenery(q), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
+  const scenery = (q, s) => { const src = s?.stops.includes(q) && ui.pic(s); if (!src) return ''; const i = el('img', 'scene'); i.src = src; i.alt = ''; i.onerror = () => i.remove(); return i; };
+  const open = (q, s = list[at]) => { pause(); peek.replaceChildren(btn('x', '关闭', close, icon('x')), scenery(q, s), ...ui.peek(q, close)); peek.hidden = false; body.classList.add('peeking'); peek.querySelector('button')?.focus({ preventScroll: true }); }, close = () => { peek.hidden = true; body.classList.remove('peeking'); };
   const steps = k => groups.map((_, i) => { let t = -1; for (let j = 0; j <= k; j++) if (list[j].i === i) t = list[j].k; return t; });
   const go = (k, cut) => { const s = list[k]; if (!s) return; close(); rest(); settled(); const me = ++run, ahead = !cut && k === at + 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
     const done = () => { if (me !== run) return; moving = false; T[s.i] = s.k; tale.classList.remove('away'); seat(); again(); };
