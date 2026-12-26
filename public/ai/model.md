@@ -31,7 +31,7 @@ cd pgr-atlas
 提示找不到 `node` 或 `git`，是这个窗口还没认出刚装的软件，新开一个窗口就行。
 
 不是 Windows 的话，自己装好 Git、Node.js 22 以上、Blender 4.2 以上，再运行：
-`git clone --depth 1 https://github.com/Gray-Raven-Fan-Club/pgr-atlas`，进去以后 `npm ci`，再 `npm ci --prefix scripts/model`。苹果电脑和 Linux 还没有试过。
+`git clone --depth 1 https://github.com/madoka-chann/pgr-atlas`，进去以后 `npm ci`，再 `npm ci --prefix scripts/model`。苹果电脑和 Linux 还没有试过。
 
 ## 2. 取出现在的模型
 
@@ -148,7 +148,7 @@ git checkout -b model-<编号>
 git add public/lm public/data docs
 git -c user.name="$me" -c user.email="$no+$me@users.noreply.github.com" commit -F work/<编号>/说明.txt
 git push -u mine model-<编号>
-gh pr create --repo Gray-Raven-Fan-Club/pgr-atlas --head "${me}:model-<编号>" --title "标题" --body-file work/<编号>/正文.md
+gh pr create --repo madoka-chann/pgr-atlas --head "${me}:model-<编号>" --title "标题" --body-file work/<编号>/正文.md
 ```
 
 提交前先写好两个文件（UTF-8）：

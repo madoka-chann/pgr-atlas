@@ -8,6 +8,8 @@
 
 337 座 3D 地标，从真实地形、近地轨道一直铺到月面和别的世界，其中 207 座一路放大就能走进去。<br>关卡里跑的是游戏原版着色器，能走、能跑、能飞，打开浏览器就能玩。
 
+由 **[madoka-chann](https://github.com/madoka-chann)** 独立开发
+
 [![打开地图][badge-open]][site] [![进群一起做][badge-join]](#一起来做)
 
 **简体中文**（[打开][site]） · [English](README.en.md)（[open][site-en]） · [日本語][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
@@ -216,13 +218,13 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 [site-tw]: https://atlas.050818.xyz/tw/
 [go-walk]: https://atlas.050818.xyz/map/#in-kowloon
 [go-follow]: https://atlas.050818.xyz/map/#follow-shengge-1
-[issues-new]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/issues/new/choose
-[kit]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/releases/tag/models-20261223
+[issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
+[kit]: https://github.com/madoka-chann/pgr-atlas/releases/tag/models-20261223
 [kit-cn]: https://pan.quark.cn/s/d4e688324bd0
-[commits]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/commits/main
-[check]: https://github.com/Gray-Raven-Fan-Club/pgr-atlas/actions/workflows/check.yml
+[commits]: https://github.com/madoka-chann/pgr-atlas/commits/main
+[check]: https://github.com/madoka-chann/pgr-atlas/actions/workflows/check.yml
 [badge-open]: https://img.shields.io/badge/%E6%89%93%E5%BC%80%E5%9C%B0%E5%9B%BE-0b8f8a?style=for-the-badge
 [badge-join]: https://img.shields.io/badge/%E4%B8%80%E8%B5%B7%E6%9D%A5%E5%81%9A-41494e?style=for-the-badge
-[badge-commit]: https://img.shields.io/github/last-commit/Gray-Raven-Fan-Club/pgr-atlas?style=flat-square&label=%E6%9C%80%E8%BF%91%E6%9B%B4%E6%96%B0&labelColor=0a0b0d&color=0b8f8a
-[badge-check]: https://img.shields.io/github/actions/workflow/status/Gray-Raven-Fan-Club/pgr-atlas/check.yml?branch=main&style=flat-square&label=%E6%A3%80%E6%9F%A5&labelColor=0a0b0d&color=0b8f8a
+[badge-commit]: https://img.shields.io/github/last-commit/madoka-chann/pgr-atlas?style=flat-square&label=%E6%9C%80%E8%BF%91%E6%9B%B4%E6%96%B0&labelColor=0a0b0d&color=0b8f8a
+[badge-check]: https://img.shields.io/github/actions/workflow/status/madoka-chann/pgr-atlas/check.yml?branch=main&style=flat-square&label=%E6%A3%80%E6%9F%A5&labelColor=0a0b0d&color=0b8f8a
 [badge-license]: https://img.shields.io/badge/%E4%BB%A3%E7%A0%81-MIT-0b8f8a?style=flat-square&labelColor=0a0b0d
