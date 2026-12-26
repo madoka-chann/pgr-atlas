@@ -17,7 +17,7 @@ export function chapters({ m, line, ui }) {
   const mug = e => { const f = face(e.g.pic || e.g.who, ui.faces[e.g.pic]); f.style.setProperty('--c', e.g.c); f.title = tr(e.g.who); return f; };
   // 说明本来就从这个人的名字说起的，不再写一遍
   const says = v => { const e = el('span', ''), n = who[v.g.i], s = tr(v.say), own = s.startsWith(n), em = el('em', own ? 'own' : ''); em.textContent = n; e.append(em, own ? s.slice(n.length) : s); return e; };
-  const card = (p, es) => { const e = el('div', 'co', el('div', 'top', el('b', '', es[0].name), ui.door(p)), ui.note(all[es[0].j]) || (p.spare ? el('div', 'guess', '原作没写在哪') : ''), es.map(v => el('div', 'row', mug(v), says(v)))); e.style.setProperty('--c', es[0].g.c); e.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--c', es[i].g.c)); return e; };
+  const card = (p, es) => { const e = el('div', 'co', el('div', 'top', ui.spot(es[0].q, all[es[0].j], es[0].name), ui.note(all[es[0].j]) || (p.spare ? el('div', 'guess', '原作没写在哪') : '')), es.map(v => el('div', 'row', mug(v), says(v)))); e.style.setProperty('--c', es[0].g.c); e.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--c', es[i].g.c)); return e; };
   const see = () => { const ps = new Set(acts[a].flatMap(e => [e.p, e.g.stops[e.k - 1]?.p].filter(Boolean))); Z.see([...ps], 700, room()); };
   // 摆这一幕的字。down 是全放到底下那一排
   const write = down => { cards.forEach(o => o.e.remove()); const by = new Map(); for (const e of acts[a]) by.set(e.p, [...by.get(e.p) || [], e]); const list = [...by].map(([p, es]) => ({ p, c: es[0].g.c, far: true, e: card(p, es) })); more.hidden = !down; more.replaceChildren(...down ? list.map(o => o.e) : []); more.scrollLeft = 0; cards = down ? [] : list; if (!down) box.prepend(...list.map(o => o.e)); tried = 0; Z.fresh(); };
