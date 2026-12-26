@@ -8,8 +8,6 @@
 
 337 座 3D 地标，从真实地形、近地轨道一直铺到月面和别的世界，其中 207 座一路放大就能走进去。<br>关卡里跑的是游戏原版着色器，能走、能跑、能飞，打开浏览器就能玩。
 
-由 **[madoka-chann](https://github.com/madoka-chann)** 独立开发
-
 [![打开地图][badge-open]][site] [![进群一起做][badge-join]](#一起来做)
 
 **简体中文**（[打开][site]） · [English](README.en.md)（[open][site-en]） · [日本語][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
@@ -192,6 +190,10 @@ npm run dev
 更细的说明：[代码结构](docs/代码结构.md)、[数据格式](docs/数据格式.md)、[多语言](docs/多语言.md)、[内容规则](docs/内容规则.md)、[模型](docs/模型.md)、[关卡](docs/关卡.md)。
 
 </details>
+
+## 贡献者
+
+<a href="https://github.com/madoka-chann/pgr-atlas/graphs/contributors"><img src="https://contrib.rocks/image?repo=madoka-chann/pgr-atlas" alt="贡献者头像"></a>
 
 ## 许可证
 

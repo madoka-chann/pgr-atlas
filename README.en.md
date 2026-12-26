@@ -8,8 +8,6 @@
 
 337 3D landmarks spread from real-world terrain and low orbit to the Moon and other worlds. Zoom straight into 207 of them.<br>Inside, the game's own shaders run live while you walk, run and fly. All you need is a browser.
 
-Created and developed by **[madoka-chann](https://github.com/madoka-chann)**
-
 [![Open the map][badge-open]][site-en] [![Help build it][badge-join]](#join-in)
 
 [简体中文](README.md) · **English** · [日本語（パニグレ マップ）][site-ja] · [한국어][site-ko] · [繁體中文][site-tw]
@@ -167,6 +165,10 @@ npm run dev
 ```
 
 Then open <http://127.0.0.1:4173/en/>.
+
+## Contributors
+
+<a href="https://github.com/madoka-chann/pgr-atlas/graphs/contributors"><img src="https://contrib.rocks/image?repo=madoka-chann/pgr-atlas" alt="Contributor avatars"></a>
 
 ## License and rights
 
