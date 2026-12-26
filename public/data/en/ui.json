@@ -264,6 +264,7 @@
 "走进去": "Walk in",
 "复制链接": "Copy link",
 "在这里发生的事": "What happened here",
+"这一站的剧情画面": "Scene from this stop",
 "来过这里的章节": "Chapters that come here",
 "第一次提到": "First mentioned",
 "{0}　{1}": "{0} · {1}",
@@ -472,7 +473,7 @@
 "和地图上现在的一模一样，是不是选错文件了": "This is identical to the one on the map. Did you choose the wrong file?",
 "处理这个模型时出错了，换一种方式导出再试": "Something went wrong while processing this model. Export it another way and try again",
 "收件的程序出错了，过会儿再试": "The server ran into an error. Try again later",
-"等你来标": "Yours to pin",
+"这是哪儿？你来标": "Where is this? Pin it",
 "图上先给它找了个空处放着，不是真的位置。": "It sits in an empty spot on the map for now, not its real location.",
 "位置不明": "Location unknown",
 "你标在{0}": "You pinned it on {0}",
@@ -810,5 +811,6 @@
 "原来的位置票更多或一样多": "The original spot has as many or more votes",
 "别处票更多，大家看到的是那里": "Another spot has more votes",
 "别处票更多，也还在等大家确认": "Another spot leads, not accepted yet",
-"想再看，到“菜单”里点“重看引导”": "To see the tour again, open \"Menu\" and tap \"See it again\""
+"想再看，到“菜单”里点“重看引导”": "To see the tour again, open \"Menu\" and tap \"See it again\"",
+"去“{0}”看这件事": "See this event on the \"{0}\" map"
 }
