@@ -5,12 +5,13 @@
 //   图上没有的地方，在空海面上暂放一处（near.mjs），虚线接过去，底下挂一张小图（#dock）。人和镜头照样走过去，和有位置的站一个走法。
 //   小图互相挡着时，只露眼下用得着的，别的只剩一个点。
 // 分镜：打开时先看整章的线，然后一段路一个镜头。先把这段路的两头都让进画面，人再动身，镜头跟着往他要去的地方慢慢挪；两头本来就看得清，镜头就不先动。
+//   不用走路的也要看得出换了人：新出场的从上面落下来，本来就在的跳一下，脚下荡开一圈再出字；镜头挪过去，本来就对着这里的就再推近一截，推到头了退回来。
 //   飞的弧线见 engine.mjs 的 arc（van Wijk 和 Nuij），快慢两头加减速、中间匀速。
 import { el, btn, icon, face, small, tall, tr } from '../shared/shell.mjs';
 import { COLORS } from './trail.mjs';
 import { clamp } from './engine.mjs';
 const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), glide = t => { const r = .22, v = 1 / (1 - r); return t < r ? v * t * t / 2 / r : t > 1 - r ? 1 - v * (1 - t) ** 2 / 2 / r : v * (t - r / 2); };
-const FAR = 2600, WALK = [3, 6]; // 镜头最远退到哪；一段路走几秒
+const FAR = 2600, WALK = [3, 6], ACT = .6; // 镜头最远退到哪；一段路走几秒；落下来、跳一下用几秒
 
 // ui：faces 头像；shot(s) 小图；where(s) 不在图上时怎么说；peek(s, close) 点小图开的卡片里放什么；whole() 看整章；next() 下一章；stop() 不走了；moved() 重新算画面让出多少；pic(s) 这一站的剧情画面；share() 复制这一站的链接；at() 换了一站；label(s) 小图上的地名
 export function walk({ m, line, ui }) {
@@ -43,11 +44,12 @@ export function walk({ m, line, ui }) {
   // 一段路怎么拍：先去 from（t0 秒），人在 lag 秒动身，走 go 秒，镜头同时从 from 挪到 to。to 是 null 就是镜头不动
   const film = s => { const l = legOf(s), now = { ...m.cur }, b = main(s), a = s.k > 0 ? main(of(s.i, s.k - 1)) : null; let from = null, to = null, go = 0;
     if (l) { const c = scene(s), k = now.dist / c.dist, ok = l.every(seen) && k > .62 && k < 1.6 && c.over <= 1; from = c.over > 1 ? { ...c, x: l[0].x, z: l[0].z } : ok ? now : c; to = c.over > 1 ? { ...c, x: l[1].x, z: l[1].z } : settle({ ...from, over: 0 }, s); go = clamp(Math.hypot(l[1].x - l[0].x, l[1].z - l[0].z) / wide(from.dist) / .1, ...WALK); }
-    else { const c = b ? near(s) : a && one([a]), k = c && now.dist / c.dist; if (c && (b ? !spots(s).every(seen) || k > 1.6 || k < .5 : !seen(a))) from = to = c; go = s.k > 0 && a !== b ? WALK[0] : 0; }
-    const arc = from && from !== now ? m.arc(now, from) : null, S = arc ? arc.S * 1.42 : 0, t0 = S < .02 ? 0 : clamp(S / V(), 1, 3.4), lag = t0 * (go ? .75 : 0), sec = Math.max(t0, lag + go, .6);
+    else { let c = b ? near(s) : a && one([a]); if (c && b) { const D = c.dist, off = Math.hypot(c.x - now.x, c.z - now.z) / wide(now.dist), far = d => Math.abs(Math.log(now.dist / d)); c.dist = clamp(now.dist, D * .7, D * 1.35); if (off < .15 && far(c.dist) < .2) c.dist = [.78, .6, 1.1].map(k => D * k).find(d => d < now.dist && far(d) > .2) || D * 1.1; } if (c && (b || !seen(a))) from = to = c; go = s.k > 0 && a !== b ? WALK[0] : 0; }
+    const act = b && !go ? s.k > 0 && a === b || line.stood(s.i) ? 'hop' : 'in' : '';
+    const arc = from && from !== now ? m.arc(now, from) : null, S = arc ? arc.S * 1.42 : 0, t0 = S < .02 ? 0 : clamp(S / V(), 1, 3.4), lag = go ? t0 * .75 : act ? Math.max(.15, t0 - .75) : 0, sec = Math.max(t0, lag + (go || (act ? ACT : 0)), .6);
     const trip = t => { const e = glide(t), [u, z] = arc.at(e); return { x: mix(now.x, from.x, u), z: mix(now.z, from.z, u), dist: now.dist * z, pol: mix(now.pol, from.pol, e), az: mix(now.az, from.az, e), up: 0 }; };
-    const track = t => { const q = t * sec, u = go ? soft(clamp((q - lag) / go, 0, 1)) : 1, c = q < t0 ? trip(q / t0) : from; return go ? { ...c, x: c.x + (to.x - from.x) * u, z: c.z + (to.z - from.z) * u, up: 0 } : c; };
-    return { to, sec, track: to && track, who: t => go ? soft(clamp((t * sec - lag) / go, 0, 1)) : 1 }; };
+    const track = t => { const q = t * sec, u = go ? soft(clamp((q - lag) / go, 0, 1)) : 1, c = q < t0 ? trip(q / t0) : from; return go && from ? { ...c, x: c.x + (to.x - from.x) * u, z: c.z + (to.z - from.z) * u, up: 0 } : c; };
+    return { to, sec, track: to && track, act, who: t => go ? soft(clamp((t * sec - lag) / go, 0, 1)) : act ? clamp((t * sec - lag) / ACT, 0, 1) : 1 }; };
   const aim = () => { if (at < 0 || moving) return; const to = still(); if (to) m.fly(to); };
 
   // 小图：挂在暂放的那一点底下，跟着地图走
@@ -79,8 +81,8 @@ export function walk({ m, line, ui }) {
   const go = (k, cut) => { const s = list[k]; if (!s) return; close(); rest(); settled(); const me = ++run, ahead = !cut && k === at + 1; m.land(); at = k; T = steps(k); line.pose(only, T, s); draw(); ui.moved(); ui.at();
     const done = () => { if (me !== run) return; moving = false; T[s.i] = s.k; tale.classList.remove('away'); seat(); again(); };
     if (cut === 'still') { const to = still(); if (to) m.go(to); m.settle(); done(); seat(); return; }
-    if (!ahead) { done(); const to = still(); if (to) m.fly(to, { least: 1.4 }); seat(true); adrift = .3; /* 停稳了再排一次，那时字幕多高才定下来 */ return; }
-    const f = film(s); moving = true; if (s.k > 0) T[s.i] = s.k - 1; tale.classList.add('away'); m.fly(f.to, { sec: f.sec, track: f.track || (() => ({})), each: (t, end) => { if (me !== run) return; if (s.k > 0) T[s.i] = s.k - 1 + f.who(t); if (end) done(); } }); seat(true); };
+    if (!ahead) { done(); if (!cut) line.land(s.i); const to = still(); if (to) m.fly(to, { least: 1.4 }); seat(true); adrift = .3; /* 停稳了再排一次，那时字幕多高才定下来 */ return; }
+    const f = film(s); moving = true; let down = false; const move = u => { if (f.act) { line.act(s.i, f.act, u); T[s.i] = f.act === 'in' && u <= 0 ? -1 : s.k; } else if (s.k > 0) T[s.i] = s.k - 1 + u; if (u >= 1 && !down) { down = true; line.land(s.i); } }; move(0); tale.classList.add('away'); m.fly(f.to, { sec: f.sec, track: f.track || (() => ({})), each: (t, end) => { if (me !== run) return; move(end ? 1 : f.who(t)); if (end) done(); } }); seat(true); };
   // 往前往后一站。人还在走时再点“下一站”，就直接走到
   const step = d => { pause(); if (d > 0 && moving) loose ? rejoin(false) : m.land(); else go(at + d); };
   // 换看法：i 是只跟着第几拨，null 是一起看。尽量停在同一站
