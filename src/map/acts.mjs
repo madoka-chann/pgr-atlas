@@ -13,7 +13,7 @@ export function chapters({ m, line, ui }) {
   let E = [], acts = [], all = [], on = false, a = 0, n = 0, cards = [], tags = [], bar, more, tools, segs = [], prev, next, T = 1, since = 0, aside = 0, tried = 0;
   const room = () => on ? Math.max(0, innerHeight - (more.hidden ? bar : more).getBoundingClientRect().top) : 0, side = () => document.body.classList.contains('panelled');
   const mug = e => { const f = face(e.g.pic || e.g.who, ui.faces[e.g.pic]); f.style.setProperty('--c', e.g.c); f.title = tr(e.g.who); return f; };
-  const card = (p, es) => { const e = el('div', 'co', el('b', '', es[0].name), p.spare ? el('div', 'guess', '原作没写在哪') : '', es.map(v => el('div', 'row', mug(v), el('span', '', v.say)))); e.style.setProperty('--c', es[0].g.c); return e; };
+  const card = (p, es) => { const e = el('div', 'co', el('div', 'top', el('b', '', es[0].name), ui.door(p)), p.spare ? el('div', 'guess', '原作没写在哪') : '', es.map(v => el('div', 'row', mug(v), el('span', '', v.say)))); e.style.setProperty('--c', es[0].g.c); return e; };
   const see = () => { const ps = new Set(acts[a].flatMap(e => [e.p, e.g.stops[e.k - 1]?.p].filter(Boolean))); Z.see([...ps], 700, room()); };
   // 摆这一幕的字。down 是全放到底下那一排
   const write = down => { cards.forEach(o => o.e.remove()); const by = new Map(); for (const e of acts[a]) by.set(e.p, [...by.get(e.p) || [], e]); const list = [...by].map(([p, es]) => ({ p, c: es[0].g.c, far: true, e: card(p, es) })); more.hidden = !down; more.replaceChildren(...down ? list.map(o => o.e) : []); more.scrollLeft = 0; cards = down ? [] : list; if (!down) box.prepend(...list.map(o => o.e)); tried = 0; Z.fresh(); };
@@ -23,7 +23,7 @@ export function chapters({ m, line, ui }) {
   addEventListener('resize', () => { if (on) { size(); write(false); ui.moved(); see(); } });
 
   return { get on() { return on; }, get n() { return on ? n + 1 : 0; }, get a() { return a; }, get now() { return on ? all[E[n].j] : null; }, get mark() { return on ? '~' + (n + 1) + 'm' : ''; }, room, go: d => pick(a + d), pause() {},
-    tap(p) { const has = es => es.some(e => e.p === p), later = acts.findIndex((es, j) => j > a && has(es)), j = later < 0 ? acts.findIndex(has) : later; if (j >= 0 && !(j === a)) pick(j); return j >= 0; },
+    tap(p) { const has = es => es.some(e => e.p === p); if (has(acts[a])) return false; /* 这一幕里就有，点它是开它的卡片 */ const later = acts.findIndex((es, j) => j > a && has(es)), j = later < 0 ? acts.findIndex(has) : later; if (j >= 0) pick(j); return j >= 0; },
     start(gs, list, seq, from = 1) { this.stop(); all = list; E = Z.load(gs, all, seq, ui.faces).events; const N = E.length, c = Math.min(N, clamp(Math.round(N / 4), 2, 4)); acts = Array.from({ length: c }, (_, j) => E.slice(Math.round(j * N / c), Math.round((j + 1) * N / c))); n = clamp(from - 1, 0, N - 1);
       prev = btn('', '上一幕', () => pick(a - 1), icon('caret-left')); next = btn('', '下一幕', () => pick(a + 1), icon('caret-right')); segs = acts.map((es, j) => btn('seg', '', () => pick(j), NAMES[c][j])); tools = el('div', 'tools', btn('', '复制这一站的链接', () => ui.share(), icon('link-simple')), btn('', '不走了', ui.stop, icon('x'))); bar = el('div', 'bar sheet', prev, ...segs, next); more = el('div', 'more'); more.hidden = true; box.replaceChildren(more, bar);
       on = true; box.hidden = false; document.body.classList.add('walking', 'acting'); m.far = tall ? 4300 : 0; name(); size(); pick(acts.findIndex(es => es.some(e => e.r === n)), n); },
