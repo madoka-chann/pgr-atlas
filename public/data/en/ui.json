@@ -659,7 +659,7 @@
 "投出去了，大家都能看到": "Vote sent. Everyone can see it",
 "把我以前标的 {0} 处也投出去": "Also send my earlier marks ({0})",
 "大家正在标": "Being marked now",
-"选一个地方，点出你觉得它该在的位置，就算投了一票，大家马上能看到。地图上显示票最多的那处。": "Pick a place and tap where you think it belongs. That counts as a vote and everyone sees it right away. The map shows the spot with the most votes.",
+"选一个地方，点出你觉得它该在的位置，确认就算投了一票，大家马上能看到。地图上显示票最多的那处。": "Pick a place and tap where you think it belongs, then confirm. That counts as a vote and everyone sees it right away. The map shows the spot with the most votes.",
 "同意": "Agree",
 "{0} 票": "Votes: {0}",
 "原来的位置就对": "The original spot is right",
