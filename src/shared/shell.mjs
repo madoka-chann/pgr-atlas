@@ -44,10 +44,10 @@ export const copy = (url, text = '链接已复制') => navigator.clipboard?.writ
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
-// 作者的 Discord。直达链接要数字用户 ID（在 Discord 里打开开发者模式，右键自己的头像复制），填进 id 就变成链接；空着时点一下复制用户名
-const DISCORD = { name: 'atri828', id: '' };
+// 作者的 Discord，链接要用数字用户 ID，用户名 atri828 打不开
+const DISCORD = 'https://discord.com/users/591918337727004693';
 /* 页脚里接在别的话后面 */ export const thenDiscord = () => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', discord()];
-export const discord = ico => DISCORD.id ? off('dc', 'https://discord.com/users/' + DISCORD.id, 'Discord', ico ? icon('arrow-square-out') : '') : btn('dc', '复制作者的 Discord 用户名', () => copy(DISCORD.name, 'Discord 用户名已复制'), el('span', '', 'Discord'), ico ? icon('copy') : '');
+export const discord = ico => off('', DISCORD, 'Discord', ico ? icon('arrow-square-out') : '');
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
 // 全屏。苹果手机的浏览器不支持网页全屏，那里 fullBtn 什么都不给。
