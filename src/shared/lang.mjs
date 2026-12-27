@@ -7,7 +7,7 @@ import { grab } from './net.mjs';
 // 加一种语言：这里加一行，look.js 和 scripts/english.mjs 里各加一处
 export const TAGS = { zh: 'zh-CN', tw: 'zh-TW', ja: 'ja', ko: 'ko', en: 'en' }, NAMES = { zh: '简体中文', tw: '繁體中文', ja: '日本語', ko: '한국어', en: 'English' };
 export const lang = Object.keys(TAGS).find(k => TAGS[k] === document.documentElement.lang) || 'zh', en = lang === 'en', away = lang !== 'zh', DIR = away ? lang + '/' : '', HAN = /[\u3400-\u9fff]/;
-const words = new Map(), WITH = ['earth', 'other', 'boards', 'days', 'people', 'route', 'stops', 'story', 'words'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const words = new Map(), WITH = ['earth', 'other', 'boards', 'days', 'people', 'route', 'stops', 'story', 'updates', 'words'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const missed = new Set(); window.missed = missed; // 没找到译文的，给检查脚本看
 const load = async n => { for (const [k, v] of Object.entries(await grab(`${BASE}data/${lang}/${n}.json`).catch(() => ({})))) if (v) words.set(k, v); };
 export const wordsFor = n => away && WITH.includes(n) ? load(n) : null; if (away) await Promise.all(['names', 'ui'].map(load));

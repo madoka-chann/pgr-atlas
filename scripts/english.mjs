@@ -25,6 +25,7 @@ export const DATA = {
   route: d => each(d, c => [c.name, c.book, ...each(c.groups, g => [g.who, g.note, ...each(g.stops, s => [s.name, s.say])])]),
   stops: d => each(d, s => [s.name, s.why]),
   story: d => [...each(d.eras, e => [e.name, e.span]), ...each(d.nodes, n => [n.name, n.kind, ...(n.cast || [])]), ...each(d.events, e => [e.when, e.title, e.text, e.note, ...e.who]), ...Object.keys(d.faces)],
+  updates: d => each(d, u => [...each(u.add, s => s), ...each(u.change, s => s), ...each(u.fix, s => s)]),
   words: d => each(d, w => [w.text, w.who, w.theme, w.where]), count: d => [...each(d.people, p => p.name), ...each(d.places, p => p.name)], dust: d => each(d.shapes, s => s.name),
 };
 const ONLY = new Set(['count', 'dust']); // 没有自己的词表，里面的名字都要在译名表里

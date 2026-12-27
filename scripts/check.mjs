@@ -7,6 +7,8 @@ import { make, ENTRIES } from './build.mjs';
 import { credits } from './credits.mjs';
 import { look, LANGS } from './english.mjs';
 import { PAGES, HIDE, BRAND } from './search.mjs';
+import { WALKS } from '../src/walks-list.mjs';
+import { wrongs } from './updates.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
@@ -14,7 +16,7 @@ const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'
 const MODEL = /\.(glb|gltf|fbx|obj|mtl|dae|blend|stl|ply|lm2?|far|lm\.gz)$/i, MAPS = /^public\/lm\/[\w.-]+\.(png|jpe?g|webp|ktx2|bin)$/i;
 const PICS = new Set(['public/geo/field.webp', 'public/geo/field2.webp', 'public/geo/field3.webp', 'public/data/art.webp', 'public/share.jpg']), BINS = new Set(['public/geo/height.bin.gz', 'public/geo/where.bin.gz', 'public/data/dust.bin', ...['noto-sans-sc-light', 'noto-sans-sc-mid', 'noto-sans-sc-bold', 'chakra-petch'].map(n => `public/fonts/${n}.woff2`)]);
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
-  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/((night|sand|paper)-[a-z]+|inside)\.webp$/.test(f) || /^public\/stops\/(paper|night|sand)\/[\w-]+\.webp$/.test(f) || /^public\/scenes\/[0-9a-f]{10}\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
+  else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/((night|sand|paper)-[a-z]+|in-[a-z0-9-]+)\.webp$/.test(f) || /^public\/stops\/(paper|night|sand)\/[\w-]+\.webp$/.test(f) || /^public\/scenes\/[0-9a-f]{10}\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
   else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
   ok(!/\.(lvl|avif|tar)$/i.test(f), `整关模型不进仓库，见 docs/关卡.md：${f}`);
   if (/^(local|private)\//.test(f)) bad.push(`local 和 private 只放在本机，模型要公开请放 public/lm：${f}`);
@@ -43,7 +45,12 @@ bad.push(...credits(J('credits'), new Map([...earth, ...Object.values(boards).fl
 { const L = J('levels'), use = new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p])), num = a => Array.isArray(a) && a.every(Number.isFinite);
   for (const [k, l] of Object.entries(L)) { ok(use.has(k), `levels.json 里的 ${k} 没有哪个地点在用`); ok(/^\w+$/.test(l.scene) && /^[0-9a-f]{8}$/.test(l.v) && num(l.mid) && num(l.eye) && num(l.look) && num(l.c) && num([l.R, l.y0, l.r, l.low, l.top]), `levels.json 里的 ${k} 缺数据`); ok(l.deep == null || l.deep < l.low, `${k} 的 deep 要比 low 低`); ok(l.low < l.eye?.[1] && l.eye?.[1] <= l.top && Math.hypot(l.eye?.[0] - l.c?.[0], l.eye?.[2] - l.c?.[1]) <= l.r, `${k} 的落地点在边界外面`); } }
 
+// 首页轮换的几处：名字、地图都要和地点数据一致，有关卡，有图
+{ const L = J('levels'), on = [...earth.filter(p => p.lat != null).map(p => [p, 'map']), ...Object.entries(boards).flatMap(([k, b]) => b.places.map(p => [p, k]))]; for (const [id, name, map] of WALKS) { const hit = on.find(([p, k]) => k === map && (p.id === id || (p.views || []).some(v => v.id === id))), p = hit?.[0], v = p && p.id !== id && p.views.find(v => v.id === id), q = p && [...earth, ...other].find(q => q.id === (p.of || p.id)); ok(p && L[(v || p).lm], `首页轮换的 ${id} 不在 ${map} 图上，或者没有关卡`); if (!q) continue; ok(q.name === name, `首页轮换的 ${id} 名字该是 ${q.name}`); ok(fs.existsSync(path.join(root, `public/looks/in-${id}.webp`)), `首页轮换的 ${id} 没有图`); } }
+
 { const { LEVEL } = await import('../src/shared/keys.mjs'), doc = fs.readFileSync(path.join(root, 'docs/关卡.md'), 'utf8'), codes = LEVEL.pc.flatMap(k => k.codes || []); for (const k of [...LEVEL.pc, ...LEVEL.touch]) ok(doc.includes(`| ${k.key} | ${k.text} |`), `docs/关卡.md 的操作表和 keys.mjs 对不上：${k.key}`); ok(new Set(codes).size === codes.length, 'keys.mjs 里有一个键管了两件事'); }
+
+bad.push(...wrongs(J('updates')));
 
 // 别的语言：写错了算没通过。还没翻的只提醒，网页上先显示中文，不耽误加内容
 for (const g in LANGS) { const EN = look(g); bad.push(...EN.bad); const n = o => Object.values(o).reduce((s, x) => s + x.size, 0); if (n(EN.lack) || n(EN.spare)) console.log(`${LANGS[g].name}版：缺 ${n(EN.lack)} 条译文，有 ${n(EN.spare)} 条的原文已经改掉了。用 npm run english -- --lang=${g} 看是哪些，补法见 docs/多语言.md`); }
