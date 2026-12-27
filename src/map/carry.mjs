@@ -1,11 +1,11 @@
-// 标地点时拿在手里的那座：一按下“标”它就在鼠标底下，每一帧都跟着，点一下落地，再确认。拿着时画实的，离得再远也不小于一眼能看到的大小，落地才缩回真的大小；底下一圈和名字是另画的，模型没下来、本来没有模型时也看得到。一按下卡片就收起，鼠标底下马上是地图；鼠标移到底下那条、顶上的按钮上时，它留在离开地图的那一点等着，不跟到按钮底下去，也不跳。手机没有鼠标，它停在画面中间，拖地图就换地方，点哪里落哪里；落下以后按住它能再拖。
+// 标地点时拿在手里的那座：一按下“标”它就在鼠标底下，每一帧都跟着，点一下落地，再确认。拿着时画实的，和图上别的建筑一样大，拉远一起变小，落地前后大小不变；拉远了靠底下一圈和名字来认，这两样是另画的，不会太小，模型没下来、本来没有模型时也看得到。一按下卡片就收起，鼠标底下马上是地图；鼠标移到底下那条、顶上的按钮上时，它留在离开地图的那一点等着，不跟到按钮底下去，也不跳。手机没有鼠标，它停在画面中间，拖地图就换地方，点哪里落哪里；落下以后按住它能再拖。
 // 原来那座先收起来，只在地上留一圈虚线；确认或取消以后才收掉。
 // 做法参考了几处成熟的代码，都没有照搬：跟着指针落在地面上，见 three.js 的 webgl_interactive_voxelpainter；按下时记住指针和模型差多少，拖起来不会跳，见 MapLibre 的 Marker；拖到屏幕边上地图自己跟着走，见 Leaflet 的 Marker.Drag。
 import { on as mapOf } from './marks-text.mjs';
 import { bid } from '../shared/maps.mjs';
 import { input } from '../shared/shell.mjs';
 import { INK, FONT, calm } from './votes.mjs';
-const EDGE = 44, FALL = 220, LEAST = 40, /* 拿着时在屏幕上至少多大（半径） */ same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const EDGE = 44, FALL = 220, LEAST = 22, /* 底下那一圈在屏幕上至少多大（半径） */ same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 // mould(id) 给出要拿起来的那座；old(id) 是现在立在图上的几座；ready(id) 说确认以后新的那座立好了没有；spot(x, z) 是那里写成的位置，放不了就是 null；moving 是开始拖了
 export function carrier({ m, c, S, mould, name, old, ready, spot, moving }) {
   let g = null, mouse = null, was = [], last = 0; const left = new Set(), body = document.body.classList;
@@ -13,8 +13,8 @@ export function carrier({ m, c, S, mould, name, old, ready, spot, moving }) {
   for (const k of ['pointermove', 'pointerdown']) addEventListener(k, e => { mouse = e.pointerType === 'touch' ? null : [e.clientX, e.clientY]; }, { capture: true, passive: true });
   // 鼠标下面是不是地图。按钮刚按下、卡片正收起时鼠标没动，所以不能只看上一次移动时指着什么
   const over = () => document.elementFromPoint(mouse[0], mouse[1]) === c;
-  // 模型在屏幕上的半径
-  const wide = () => { const o = foot(); if (!o) return 0; const ca = Math.cos(m.cur.az), sa = Math.sin(m.cur.az), [a, b] = m.project(g.x + ca * g.p.r, m.board ? 1 : Math.max(0, m.ground(g.x, g.z)) + 1, g.z - sa * g.p.r); return Math.hypot(a - o[0], b - o[1]); };
+  // 模型在屏幕上的半径。拉远时引擎会把每一座画大一点，照画出来的算
+  const wide = () => { const o = foot(); if (!o) return 0; const r = g.p.mesh?.scale.x || g.p.r, ca = Math.cos(m.cur.az), sa = Math.sin(m.cur.az), [a, b] = m.project(g.x + ca * r, m.board ? 1 : Math.max(0, m.ground(g.x, g.z)) + 1, g.z - sa * r); return Math.hypot(a - o[0], b - o[1]); };
   const pick = (x, y) => m.board ? m.aim(x, y, 0) : m.pick(x, y), foot = () => { const [a, b, d] = m.project(g.x, m.board ? 1 : Math.max(0, m.ground(g.x, g.z)) + 1, g.z); return d < 1 ? [a, b] : null; };
   const around = () => Math.min(120, Math.max(LEAST, wide())) * 1.12;
   const show = () => { body.toggle('carry', !!g && !g.at); body.toggle('carry-no', !!g && !g.at && !g.ok); body.toggle('carry-drag', !!g?.drag); };
@@ -28,7 +28,7 @@ export function carrier({ m, c, S, mould, name, old, ready, spot, moving }) {
         const q = pick(x + g.off[0], y + g.off[1]); if (q) to(...q); else if (g.ok) { g.ok = false; m.tint(g.p, true); show(); } }
       else if (!g.at && !(mouse && g.met && !over())) { const q = mouse ? pick(...mouse) : [m.cur.x, m.cur.z]; g.met = true; if (q) to(...q); else if (g.ok) { g.ok = false; m.tint(g.p, true); show(); } }
       // 拿着时离地一点，放下就落地
-      const up = g.at && !g.drag ? 1 - Math.min(1, (performance.now() - g.t) / FALL) : 1; m.raise(g.p, calm ? 0 : g.p.r * .22 * up * up); g.p.least = LEAST / Math.max(wide(), 1) * (calm ? +!!up : up * up); }
+      const up = g.at && !g.drag ? 1 - Math.min(1, (performance.now() - g.t) / FALL) : 1; m.raise(g.p, calm ? 0 : g.p.r * .22 * up * up); }
     // 手里这座的模型下好了，原来那座才收起来
     const now = g?.p.mesh ? old(g.id) : []; for (const p of was) if (!now.includes(p) && !p.gone) for (const k of [p.mesh, p.base]) if (k) k.visible = p.show !== false; for (const p of now) for (const k of [p.mesh, p.base]) if (k) k.visible = false; was = now; };
   return { step, get id() { return g?.id || null; }, get placed() { return !!g?.at; }, /* 这会儿在哪里 */ get now() { return g?.ok && g.now || null; }, get p() { return g?.p; }, /* 底下那一圈在屏幕上多大，旁边的字要让开；没拿着是 0 */ get ring() { return g && (!g.at || g.drag) ? around() : 0; }, fading: id => [...left].some(p => p.id === id),
@@ -36,7 +36,7 @@ export function carrier({ m, c, S, mould, name, old, ready, spot, moving }) {
     // at 是选定的地方，没有就是还拿在手里
     put(at) { if (!g || g.drag || same(g.at, at) || !g.at && !at) return; if (at && mapOf(at) !== bid) return; const had = g.at; g.at = at ? [...at] : null; if (at) { const [x, z] = S.xz(at); to(x, z); if (!had) { g.t = performance.now(); m.solid(g.p); } } show(); },
     // stay：确认了。新立的那座还在下载时手里这座先不走，免得闪一下
-    release(stay) { if (!g) return; const p = g.p; p.least = 0; p.id = g.id; g = null; show(); if (stay && p.mesh && !ready(p.id)) { p.until = performance.now() + 5000; m.raise(p, 0); left.add(p); } else m.remove(p); },
+    release(stay) { if (!g) return; const p = g.p; p.id = g.id; g = null; show(); if (stay && p.mesh && !ready(p.id)) { p.until = performance.now() + 5000; m.raise(p, 0); left.add(p); } else m.remove(p); },
     hit(x, y) { const r = g?.at && box(); return !!r && x > r[0] && x < r[2] && y > r[1] && y < r[3]; },
     grab(x, y) { if (!this.hit(x, y)) return false; const o = foot(); g.off = [o[0] - x, o[1] - y]; return true; },
     haul(x, y) { if (!g?.off) return; if (!g.drag) moving(); g.drag = [x, y]; show(); },
