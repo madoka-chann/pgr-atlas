@@ -1,0 +1,6 @@
+[{"id":"w1302","scene":"Scene01302","at":[-150,244,58],"y":[-5,140],"inc":"50Motianlun","floor":19,"tris":7000,"isl":0,"cull":false},
+{"id":"c1302","scene":"Scene01302","at":[-154,157,170],"y":[20,70],"inc":"48Guidao","floor":20,"tris":3500,"isl":0,"cull":false},
+{"id":"w3903","scene":"Scene03903","at":[-270,302,32],"y":[28,110],"inc":"S03903_48Motianlun","floor":44,"tris":5000,"isl":0,"cull":false},
+{"id":"m3903","scene":"Scene03903","at":[-200,200,12],"y":[28,60],"inc":"53Muma|54Ma|54Yizi|S03903_53|S03903_54","exc":"57|58Shu|44Cao","floor":30,"tris":9000,"isl":0,"cull":false},
+{"id":"g3903","scene":"Scene03903","at":[-200,195,60],"y":[28,60],"inc":"48Goushanche","floor":29,"tris":6000,"isl":0,"cull":false},
+{"id":"mall","scene":"Scene01705a","at":[-128,72,76],"y":[-1,36],"cuts":[[-76,100,-50,200,-100,200],[-260,-50,-50,200,119,300],[-260,-50,35.4,90,-100,200]],"floor":-0.4,"tris":26000,"isl":0.02}]

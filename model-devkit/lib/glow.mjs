@@ -1,0 +1,4 @@
+// 发光的贴图不吃接触阴影：<id>/glow.json 写材质名列表，把这些面的逐顶点阴影值设成 255（全亮）。写成 ["材质名",0.5] 就只减轻一半阴影（白墙用）。没有 glow.json 就什么也不做。由 conv.sh 在地标工具文件夹里调用。
+import fs from 'node:fs';const id=process.argv[2],G=`${process.env.DEVKIT||'..'}/${id}/glow.json`,F=`my/lit/${id}.lm`;
+if(fs.existsSync(G)){const list=JSON.parse(fs.readFileSync(G)).map(x=>Array.isArray(x)?x:[x,1]),want=list.map(x=>x[0]),names=JSON.parse(fs.readFileSync(`my/lit/${id}.names.json`)),miss=want.filter(n=>!names.includes(n));if(miss.length){console.log('glow.json 里没有这些材质：',miss);process.exit(1)}
+ const b=fs.readFileSync(F),hl=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+hl)),L=new Map(list.map(([n,k])=>[names.indexOf(n),k]));let k=0;for(let i=0,o=4+hl+6;i<h.n;i++,o+=8){const w=b.readUInt16LE(o);const g=L.get(w>>8&63);if(g){const a=w&255;b.writeUInt16LE((w&0xff00)|Math.round(a+(255-a)*g),o);k++}}fs.writeFileSync(F,b);console.log('发光材质',want.join('、'),k,'个顶点')}

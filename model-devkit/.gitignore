@@ -1,0 +1,27 @@
+# 自己电脑上的设置、跑出来的东西和游戏素材都不进仓库
+/local.sh
+/kit/
+/_cache/
+/assets/
+/parts/
+/batch/queue/
+/batch/run/
+/batch/done/
+/batch/log/
+/batch/look/
+/batch/max
+/batch/stop
+/batch/*.tsv
+/*/_tex/
+/*/_shots/
+/*/site/
+/*/_model.npz
+/*/*.glb
+/*/*.blend*
+/*/*.lm
+/*/*.webp
+/*/*.jpg
+/*/glow.json
+/*/meta.json
+/*/补充.md
+__pycache__/
