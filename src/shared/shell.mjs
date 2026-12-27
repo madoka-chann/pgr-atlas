@@ -45,8 +45,9 @@ export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target 
 export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
 // 作者的 Discord，链接要用数字用户 ID，用户名 atri828 打不开
-const DISCORD = 'https://discord.com/users/591918337727004693';
-/* 页脚里接在别的话后面 */ export const thenDiscord = () => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', discord()];
+const DISCORD = 'https://discord.com/users/591918337727004693', CREW = 'https://discord.gg/qrReyxN9X';
+/* 页脚里接在别的话后面 */ const then = a => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', a]; export const thenDiscord = () => then(discord()), thenCrew = () => then(crew());
+export const crew = ico => off('', CREW, 'Discord 群组', ico ? icon('arrow-square-out') : '');
 export const discord = ico => off('', DISCORD, 'Discord', ico ? icon('arrow-square-out') : '');
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
