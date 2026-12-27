@@ -45,7 +45,7 @@ export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target 
 export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
 // 致谢和权利，说明面板和各页页脚共用一份
 // 作者的 Discord，链接要用数字用户 ID，用户名 atri828 打不开
-const DISCORD = 'https://discord.com/users/591918337727004693', CREW = 'https://discord.gg/qrReyxN9X';
+const DISCORD = 'https://discord.com/users/591918337727004693', CREW = 'https://discord.gg/24hawEmBMs';
 /* 页脚里接在别的话后面 */ const then = a => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', a]; export const thenDiscord = () => then(discord()), thenCrew = () => then(crew());
 export const crew = ico => off('', CREW, 'Discord 群组', ico ? icon('arrow-square-out') : '');
 export const discord = ico => off('', DISCORD, 'Discord', ico ? icon('arrow-square-out') : '');
