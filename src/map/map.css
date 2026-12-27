@@ -147,6 +147,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .tip.on { opacity: 1; }
 #dive .tip span { display: inline-flex; align-items: center; gap: 5px; }
 #dive .tip span + span { margin-left: 14px; }
+#dive .tip small { margin-left: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
 #dive .tip.ok { box-shadow: inset 0 -2px var(--acc); }
 #dive .point { animation: point 1.3s ease-in-out infinite !important; }
 @keyframes point { 50% { filter: drop-shadow(0 0 9px var(--acc)); opacity: 1; } }

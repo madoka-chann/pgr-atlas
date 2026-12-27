@@ -59,6 +59,8 @@
 
 按战双剧情顺序，从序章到第 45 章，每章都能自己播放：人物的头像沿着路线走，走到哪，镜头跟到哪，底下是一两句剧情。想停下来看，点一下就停。
 
+同一章有三种看法：一站站走；拖着时间条，看几拨人分头行动、在哪儿碰头；或者分成几幕，一幕一张图看完。
+
 <img src="docs/img/readme/follow.webp" width="100%" alt="人物头像沿路线移动，镜头一段一段跟过去">
 
 **[从序章开始 →][go-follow]**
@@ -75,7 +77,7 @@
 
 **地点在哪，一起投票**
 
-有些地方剧情没写清在哪。觉得应该在哪，就在地图上标出来，也可以投给别人标的位置。平时地图上显示票数最多的那一处。图里是试玩时的票。
+有些地方剧情没写清在哪。觉得应该在哪，就在地图上点一下，再点“确认”，大家马上看得到；也可以投给别人标的位置。平时地图上显示票数最多的那一处。图里是试玩时的票。
 
 </td>
 <td valign="top">
@@ -115,7 +117,7 @@
 
 <table>
 <tr>
-<td width="33%"><a href="docs/img/readme/time.webp"><img src="docs/img/readme/time.webp" alt="战双时间线"></a><br><b>战双时间线（年表）</b><br>从大低谷到二周目，点一件事，地图飞过去</td>
+<td width="33%"><a href="docs/img/readme/time.webp"><img src="docs/img/readme/time.webp" alt="战双时间线"></a><br><b>战双时间线（年表）</b><br>从大低谷到二周目，点一件事，地图飞过去；发生在月面、近地轨道的，直接换到那张图</td>
 <td width="33%"><a href="docs/img/readme/kin.webp"><img src="docs/img/readme/kin.webp" alt="战双人物关系图"></a><br><b>战双人物关系图</b><br>姐妹、师徒、队友和对手，一张图连起来</td>
 <td width="33%"><a href="docs/img/readme/people.webp"><img src="docs/img/readme/people.webp" alt="人物列表"></a><br><b>人物</b><br>出身、同伴、走过的地方、说过的话</td>
 </tr>
@@ -156,10 +158,12 @@
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 发现哪里不对 | [告诉我们][issues-new]，或者在 QQ 群 **1141312257** 说一声 |
+| 发现哪里不对 | [告诉我们][issues-new]，或者在群里说一声 |
 | 改模型、建新的一座 | [做一座地标](docs/做一座地标.md) · [哪些地点还缺模型](docs/地标来源.md) · [开发资源包][kit]（[夸克网盘][kit-cn]，要登录夸克） |
 | 校对剧情或翻译 | [数据格式](docs/数据格式.md) · [多语言](docs/多语言.md) |
 | 写代码 | 先看[参与说明](CONTRIBUTING.md) |
+| 进群聊 | QQ 群 **731668751** · [Discord 群组][discord-group] |
+| 找作者 | QQ **1691914478** · [Discord][discord] |
 
 ## 在自己电脑上跑
 
@@ -221,6 +225,8 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 [go-walk]: https://atlas.050818.xyz/map/#in-kowloon
 [go-follow]: https://atlas.050818.xyz/map/#follow-shengge-1
 [issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
+[discord-group]: https://discord.gg/24hawEmBMs
+[discord]: https://discord.com/users/591918337727004693
 [kit]: https://github.com/madoka-chann/pgr-atlas/releases/tag/models-20261223
 [kit-cn]: https://pan.quark.cn/s/d4e688324bd0
 [commits]: https://github.com/madoka-chann/pgr-atlas/commits/main

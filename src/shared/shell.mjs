@@ -42,8 +42,13 @@ let snack; export const say = text => { snack ||= document.body.appendChild(el('
 export const copy = (url, text = '链接已复制') => navigator.clipboard?.writeText(url).then(() => say(text), () => say('没能复制'));
 // 去别的网站的链接都走这里：新标签页打开，不告诉对方从哪里来。只有剧情站例外，见 toReader
 export const off = (c, href, ...k) => { const a = link(c, href, ...k); a.target = '_blank'; a.rel = 'noreferrer'; return a; };
-export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '1141312257';
+export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https://pgr-story-931206.bolt.host/', AUTHOR = '1691914478', GROUP = '731668751';
 // 致谢和权利，说明面板和各页页脚共用一份
+// 作者的 Discord，链接要用数字用户 ID，用户名 atri828 打不开
+const DISCORD = 'https://discord.com/users/591918337727004693', CREW = 'https://discord.gg/24hawEmBMs';
+/* 页脚里接在别的话后面 */ const then = a => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', a]; export const thenDiscord = () => then(discord()), thenCrew = () => then(crew());
+export const crew = ico => off('', CREW, 'Discord 群组', ico ? icon('arrow-square-out') : '');
+export const discord = ico => off('', DISCORD, 'Discord', ico ? icon('arrow-square-out') : '');
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
 // 全屏。苹果手机的浏览器不支持网页全屏，那里 fullBtn 什么都不给。
@@ -102,10 +107,12 @@ export function shell(page, { tools = [], data = null } = {}) {
   const pops = [], pop = (id, c, sign, name) => { const box = el('div', 'menu sheet'), open = btn('item' + c, '', () => p.toggle(), icon(sign), el('span', '', name)), p = { box, open, toggle(v = box.hidden) { if (v) for (const q of pops) if (q !== p) q.toggle(false); box.hidden = !v; open.setAttribute('aria-expanded', v); open.classList.toggle('on', v); } }; box.id = id; box.hidden = true; open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-controls', id); pops.push(p); return p; };
   const { box: menu, open, toggle } = pop('menu', '', 'list', '菜单'), themes = pop('themes', ' skin', 'palette', '主题'), tongues = pop('tongues', ' tongue', 'translate', '语言');
   const choose = () => LOOKS.map(([v, n]) => { const s = el('i', 'swatch'), b = btn('', '', () => setLook(v), s, el('span', '', n)); s.dataset.look = v; b.setAttribute('aria-pressed', v === look); return b; });
-  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(go), tools.length ? el('hr') : '', ...tools.map(t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }), el('div', 'gap'), open, themes.open);
+  // 地图上的“年表”不换页，就在眼前这张图上打开列表，所以站在它自己的位置上，却是个开关
+  const tool = t => { const b = btn('item', '', t.run, icon(t.icon), el('span', '', t.name)); b.dataset.n = t.id; b.setAttribute('aria-pressed', 'false'); return b; }, list = tools.find(t => t.id === 'events');
+  rail.replaceChildren(home, ...['map', 'time', 'kin', 'stat'].filter(p => READY.has(p)).map(p => p === 'time' && list ? tool(list) : go(p)), tools.length ? el('hr') : '', ...tools.filter(t => t !== list).map(tool), el('div', 'gap'), open, themes.open);
   // 换语言单独占左栏最下面一格
   rail.append(tongues.open); tongues.open.title = tongueTitle; tongues.box.append(...Object.keys(NAMES).map(k => { const b = btn('', '', () => switchLang(k), raw(NAMES[k])); b.lang = TAGS[k]; b.setAttribute('aria-pressed', k === lang); return b; }));
-  menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', () => toggle(false)); return a; })));
+  menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', e => { toggle(false); if (p[0] === 'time' && list && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); list.run(true); } }); return a; })));
   if (data) menu.append(el('label', 'row', el('span', '', '读到哪里'), upto(data, 'upto')));
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());

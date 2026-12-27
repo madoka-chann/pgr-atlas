@@ -59,6 +59,8 @@ Keep zooming in on a landmark and the camera drops into its stage from the game.
 
 Every chapter from the prologue to 45 plays on its own. Portraits move along their routes, the camera follows, and a line or two of story runs below. Click anywhere to stop.
 
+There are three ways to read a chapter: go stop by stop, drag along a timeline to see who was where and when they met, or view it as a few acts, each on a single map.
+
 <img src="docs/img/readme/follow.webp" width="100%" alt="Portraits moving along their routes with the camera following">
 
 **[Start from the prologue →][go-follow]**
@@ -75,7 +77,7 @@ Every chapter from the prologue to 45 plays on its own. Portraits move along the
 
 **Vote on where a place is**
 
-The story never says exactly where some places are. Mark where you think one belongs, or vote for someone else's mark. The map shows the spot with the most votes. The votes in this picture are from a test run.
+The story never says exactly where some places are. Click where you think one belongs and confirm, and everyone sees it right away. You can also vote for someone else's mark. The map shows the spot with the most votes. The votes in this picture are from a test run.
 
 </td>
 <td valign="top">
@@ -115,7 +117,7 @@ The PGR world map also comes with a story timeline and a character relationship 
 
 <table>
 <tr>
-<td width="33%"><img src="docs/img/readme/time.webp" alt="Timeline"><br><b>PGR story timeline</b><br>Click an event and the map flies there</td>
+<td width="33%"><img src="docs/img/readme/time.webp" alt="Timeline"><br><b>PGR story timeline</b><br>Click an event and the map flies there, even to the Moon or low orbit</td>
 <td width="33%"><img src="docs/img/readme/kin.webp" alt="Relationship chart"><br><b>Character relationship chart</b><br>Family, mentors, teammates and rivals in one chart</td>
 <td width="33%"><img src="docs/img/readme/people.webp" alt="Character list"><br><b>Characters</b><br>Origins, companions, places visited, things said</td>
 </tr>
@@ -152,7 +154,9 @@ Phones get their own layouts, upright and sideways:
 
 ## Join in
 
-Found a mistake, a wrong translation or a place in the wrong spot? [Tell us][issues-new] in any language. The [contributing guide](CONTRIBUTING.md) and the other docs are in Chinese.
+Found a mistake, a wrong translation or a place in the wrong spot? [Tell us][issues-new] in any language, or say it in the [Discord server][discord-group]. You can also message the author on [Discord][discord].
+
+The [contributing guide](CONTRIBUTING.md) and the other docs are in Chinese.
 
 ## Run it on your computer
 
@@ -183,6 +187,8 @@ The code written for this project is under the [MIT License](LICENSE). That does
 [go-walk]: https://atlas.050818.xyz/en/map/#in-kowloon
 [go-follow]: https://atlas.050818.xyz/en/map/#follow-shengge-1
 [issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
+[discord-group]: https://discord.gg/24hawEmBMs
+[discord]: https://discord.com/users/591918337727004693
 [commits]: https://github.com/madoka-chann/pgr-atlas/commits/main
 [check]: https://github.com/madoka-chann/pgr-atlas/actions/workflows/check.yml
 [badge-open]: https://img.shields.io/badge/Open%20the%20map-0b8f8a?style=for-the-badge
