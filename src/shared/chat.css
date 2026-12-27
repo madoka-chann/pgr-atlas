@@ -10,6 +10,7 @@
 .chat-box .msg p{padding:6px 10px;background:var(--s-hover);font-size:var(--t4);line-height:1.45;overflow-wrap:anywhere;word-break:normal;min-width:0;-webkit-user-select:text;user-select:text}
 .msg.mine{margin-left:auto;width:fit-content}.msg.mine b{display:none}.msg.mine p{background:var(--sel);color:var(--sel-ink)}.msg .act{width:30px;height:34px;display:grid;place-items:center;font-size:var(--i1);color:var(--s-soft)}.msg .act:hover{color:var(--s-ink)}
 .chat-box .state{flex:none;padding:8px 16px;font-size:var(--t2);background:var(--s-hover)}
+.chat-box .state .again{margin-left:8px;min-height:var(--h1);padding:0 10px;border:var(--edge);font-size:var(--t2)}
 .chat-box .me{flex:none;padding:0 16px;border-top:1px solid var(--s-line)}.chat-box .who{display:block;width:100%;min-height:var(--h1);text-align:left;font-size:var(--t2);color:var(--s-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-box .who:hover{color:var(--s-ink)}
 .chat-box form{flex:none;display:flex;gap:8px;padding:0 12px 12px}.chat-box .naming{padding:12px 12px 0}.chat-box form input{flex:1;min-width:0;height:var(--h2);padding:0 10px;background:var(--s-field);border:var(--edge);color:var(--s-ink)}.chat-box form button{flex:none;min-width:var(--h2);height:var(--h2);display:grid;place-items:center;padding:0 10px;background:var(--main);color:var(--main-ink);font-size:var(--t3)}.chat-box .send{font-size:var(--i3)}
 /* 电脑和平板：右边开着卡片时，让到卡片左边；关系图右下角有小地图，也让开 */

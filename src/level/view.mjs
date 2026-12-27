@@ -4,3 +4,5 @@ export const FOV = 55, wide = a => Math.max(LOW, Math.min(HIGH, SIDE / a)), fovO
 // 进关卡的进度环、摇杆和按键的外形，跟着三套样子走：浅色和沙色是六边形，深色是圆
 const night = document.documentElement.dataset.look === 'night';
 export const RING = night ? 'M50 8A42 42 0 1 1 49.900 8Z' : 'M50 6 88 28V72L50 94 12 72V28Z', SHAPE = `<svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="${night ? 'M50 3A47 47 0 1 1 49.900 3Z' : 'M50 3 91 26.500V73.500L50 97 9 73.500V26.500Z'}"/></svg>`;
+// 同一个外形沿“\”斜着切开的一半，手机横着时右边那个大按键用。half(true) 是右上，half(false) 是左下。形状按左上那块写的，翻过来用
+export const half = up => `<svg class="shape half" viewBox="0 0 100 100" aria-hidden="true"><path d="${night ? 'M81.4 15A47 47 0 0 0 15 81.4Z' : 'M77.6 18.8 50 3 9 26.500V73.500L17.900 78.600Z'}" transform="${up ? 'matrix(-1 0 0 1 100 0)' : 'matrix(1 0 0 -1 0 100)'}"/></svg>`;

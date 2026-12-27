@@ -3,7 +3,7 @@
 import './chat-env.mjs'; import IRC from 'irc-framework/dist/browser/static/browser.js';
 import { el, btn, icon, tr, num, input, TAGS, lang } from './shell.mjs';
 import { ROOM, KEEPER, LONG, NAME, neat, nameOf, wrong } from './chat-rules.mjs';
-const KEY = 'pgr-map-chat-name', GAP = 6e5, PAGE = 40, CAPS = ['draft/message-redaction', 'draft/chathistory'], low = s => s.toLowerCase();
+const WAIT = 8000 /* 一步等这么久没动静就算没连上。国内到聊天室大约十次有一次握手会卡死，不会自己断，换一条连接多半就好 */, KEY = 'pgr-map-chat-name', GAP = 6e5, PAGE = 40, CAPS = ['draft/message-redaction', 'draft/chathistory'], low = s => s.toLowerCase();
 const own = () => { let n = ''; try { n = nameOf(localStorage.getItem(KEY) || ''); } catch { /* 每次换一个 */ } return n || keepName(nameOf(tr('指挥官')) + (1000 + Math.floor(Math.random() * 9000))); }, keepName = n => { try { localStorage.setItem(KEY, n); } catch { /* 同上 */ } return n; };
 
 export function make(root, { close, news }) {
@@ -17,13 +17,13 @@ export function make(root, { close, news }) {
   box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key !== 'Escape' || e.isComposing) return; e.preventDefault(); if (!naming.hidden) { naming.hidden = true; who.focus(); } else close(); });
   root.prepend(box);
 
-  let barT; const note = (text, stay) => { clearTimeout(barT); bar.textContent = tr(text); bar.hidden = !text; if (text && !stay) barT = setTimeout(() => { bar.hidden = true; }, 5000); };
+  let barT; const note = (text, stay, retry) => { clearTimeout(barT); bar.textContent = tr(text); if (retry) bar.append(btn('again', '马上重试', () => { tries = 0; connect(); }, '马上重试')); bar.hidden = !text; if (text && !stay) barT = setTimeout(() => { bar.hidden = true; }, 5000); };
   const me = () => { who.textContent = tr`你是 ${raw(name)}，点这里改名`; };
   const raw = s => ({ toString: () => s }); // 名字是人起的，不拿去查译文
   const clock = t => new Date(t).toLocaleString(TAGS[lang], { ...new Date(t).toDateString() !== new Date().toDateString() && { month: 'numeric', day: 'numeric' }, hour: '2-digit', minute: '2-digit', hour12: false });
   const bottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 60;
   function draw(stick) { // 同一个人连着说的只写一次名字，隔了十分钟写一次时间
-    const kids = []; if (!more) kids.push(el('p', 'hint', all.length ? '聊天记录留 30 天，谁都能看到' : '还没有人说话，来开个头吧。聊天记录留 30 天，谁都能看到'));
+    const kids = []; if (!more && (all.length || state === 'on')) kids.push(el('p', 'hint', all.length ? '聊天记录留 30 天，谁都能看到' : '还没有人说话，来开个头吧。聊天记录留 30 天，谁都能看到'));
     all.forEach((m, i) => { const p = all[i - 1], late = !p || m.t - p.t > GAP; if (late) { const t = el('time'); t.textContent = clock(m.t); kids.push(t); } m.node.classList.toggle('same', !late && low(p.who) === low(m.who)); kids.push(m.node); });
     const h = list.scrollHeight - list.scrollTop; list.replaceChildren(...kids); list.scrollTop = stick ? list.scrollHeight : list.scrollHeight - h; }
   const line = m => { const b = el('b'), p = el('p'), mine = low(m.who) === low(name), n = el('div', 'msg' + (mine ? ' mine' : '') + (m.who === KEEPER ? ' boss' : ''), b, p); b.textContent = m.who === KEEPER ? tr(KEEPER) : m.who; p.textContent = m.text;
@@ -33,9 +33,12 @@ export function make(root, { close, news }) {
   const drop = id => { const i = all.findIndex(m => m.id === id); if (i >= 0) { all.splice(i, 1); draw(bottom()); } };
 
   const c = new IRC.Client(), at = new URL(CHAT, location); c.requestCap(CAPS); const old = new Map(); // 历史记录是成批来的，收齐了一起放
-  const connect = () => { clearTimeout(timer); state = 'wait'; note('正在连上聊天室…', true); c.connect({ host: at.hostname, port: at.port || (at.protocol === 'https:' ? 443 : 80), tls: at.protocol === 'https:', path: at.pathname, nick: name, username: 'web', gecos: 'web', enable_echomessage: true, auto_reconnect: false, version: '' }); };
+  let late, fresh = 0; const hush = () => { const t = c.connection.transport; t?.removeAllListeners(); if (t?.socket) { const s = t.socket; s.onopen = s.onmessage = s.onerror = s.onclose = null; s.close(); } c.connection.connected = false; }; // 卡住的连接不等它自己断，直接扔掉
+  const watch = ms => { clearTimeout(late); late = setTimeout(() => { hush(); lost(); }, ms); };
+  const connect = () => { clearTimeout(timer); hush(); state = 'wait'; watch(WAIT); if (!tries) note('正在连上聊天室…', true); c.connect({ host: at.hostname, port: at.port || (at.protocol === 'https:' ? 443 : 80), tls: at.protocol === 'https:', path: at.pathname, nick: name, username: 'web', gecos: 'web', enable_echomessage: true, auto_reconnect: false, version: '' }); };
+  c.on('raw', e => { if (!e.from_server) return; fresh = Date.now(); if (state === 'wait') watch(WAIT); else clearTimeout(late); });
   c.on('registered', e => { name = e.nick; me(); c.join(ROOM); });
-  c.on('join', e => { if (e.nick !== c.user.nick) return; state = 'on'; tries = 0; note(''); boss = false; asking = 'new'; c.raw('CHATHISTORY', 'LATEST', ROOM, '*', String(PAGE)); howMany(); });
+  c.on('join', e => { if (e.nick !== c.user.nick) return; state = 'on'; clearTimeout(late); tries = 0; note(''); boss = false; asking = 'new'; c.raw('CHATHISTORY', 'LATEST', ROOM, '*', String(PAGE)); howMany(); });
   c.on('batch start chathistory', e => { old.set(e.id, []); });
   c.on('batch end chathistory', e => { const got = old.get(e.id) || [], first = asking === 'new'; old.delete(e.id); asking = ''; if (first) all.length = 0; more = got.length >= PAGE; put(got); draw(first); });
   c.on('message', e => { if (e.type === 'notice') { if (e.nick === KEEPER && e.target !== ROOM) note(e.message); return; } if (e.type !== 'privmsg' || e.target !== ROOM) return; if (e.batch) { const id = e.batch.id; if (!old.has(id)) old.set(id, []); old.get(id).push(take(e)); return; }
@@ -47,7 +50,9 @@ export function make(root, { close, news }) {
   c.on('nick invalid', () => { if (state === 'on') return note('这个名字用不了，换一个'); name = nameOf(tr('指挥官')) + (1000 + Math.floor(Math.random() * 9000)); c.changeNick(name); });
   c.on('kick', e => { if (e.kicked !== c.user.nick) return; kicked = true; c.quit(); });
   c.on('irc error', e => { if (e.error === 'banned_from_channel') { kicked = true; c.quit(); } });
-  c.on('close', () => { count.textContent = ''; old.clear(); if (kicked) { kicked = false; state = 'out'; return note('你被请出去了，暂时进不来', true); } state = 'off'; tries++; note('断开了，正在重新连…', true); clearTimeout(timer); timer = setTimeout(connect, Math.min(3e4, 1500 * 2 ** Math.min(tries, 5)) + Math.random() * 1000); });
+  const lost = () => { clearTimeout(late); count.textContent = ''; old.clear(); if (kicked) { kicked = false; state = 'out'; return note('你被请出去了，暂时进不来', true); } state = 'off'; tries++; note(tries < 3 ? '断开了，正在重新连…' : '还是连不上，会一直重试。换个网络可能会好', true, true); clearTimeout(timer); timer = setTimeout(connect, Math.min(3e4, 500 * 2 ** Math.min(tries, 6)) + Math.random() * 1000); }; c.on('close', lost);
+  // 手机切出去再回来、网络断了又通：连接可能早就死了却没报断开。没连着就马上连，连着就问一声，没人答应就重连
+  const back = () => { if (document.hidden || state === 'out') return; if (state === 'off') { tries = 0; connect(); } else if (state === 'on' && Date.now() - fresh > 5000) { c.raw('PING', 'back'); watch(WAIT); } }; document.addEventListener('visibilitychange', back); addEventListener('online', back);
   const howMany = () => { if (state === 'on') c.raw('LIST', ROOM); }; setInterval(() => { if (shown && !document.hidden) howMany(); }, 6e4);
   list.addEventListener('scroll', () => { if (list.scrollTop < 40 && more && !asking && state === 'on' && all.length) { asking = 'old'; c.raw('CHATHISTORY', 'BEFORE', ROOM, 'msgid=' + all[0].id, String(PAGE)); } }, { passive: true });
 

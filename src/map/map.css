@@ -168,8 +168,8 @@ body.dive > #ink { cursor: default; touch-action: none; }
 @keyframes point { 50% { filter: drop-shadow(0 0 9px var(--acc)); opacity: 1; } }
 #dive .tip svg { font-size: var(--i3); color: var(--acc); }
 /* 手机上让开两边的摇杆和按键 */
-#dive:has(.lift:not([hidden])) .tip { max-width: calc(100vw - 370px); }
-@media (max-aspect-ratio: 1) { #dive:has(.lift:not([hidden])) .tip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 188px); max-width: calc(100vw - 32px); } }
+#dive:has(.lift:not([hidden])) .tip { max-width: max(200px, calc(100vw - 500px)); }
+@media (max-aspect-ratio: 1) { #dive:has(.lift:not([hidden])) .tip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 262px); max-width: calc(100vw - 32px); } }
 #dive .veil { position: absolute; inset: 0; background: #05060c; opacity: 0; transition: opacity .2s; }
 #dive .veil.on { opacity: 1; }
 /* 摇杆、按键的大小和位置照战双空中花园探索界面的比例：按键中心离右边 115、离底 53 等。平时摇杆停在左下角 */
@@ -184,15 +184,26 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .stick.idle { left: calc(max(12px, env(safe-area-inset-left)) + 94px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 88px); opacity: .36; }
 #dive .stick.run .shape { stroke: var(--acc); }
 #dive .stick.run i { background: var(--acc); box-shadow: 0 0 8px var(--acc); }
-#dive .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 84px; height: 146px; }
-#dive .lift button { position: absolute; width: 58px; height: 58px; display: grid; place-items: center; color: #fff; font-size: 27px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .58; transition: opacity .2s; animation: walk-in .22s var(--ease, ease-out); }
-#dive .lift .hop { width: 76px; height: 76px; right: 4px; bottom: 66px; font-size: 36px; }
-#dive .lift .sink { bottom: 0; } #dive .lift.fly button { right: 9px; width: 66px; height: 66px; font-size: 32px; } #dive .lift.fly .hop { bottom: 76px; }
-#dive .lift button svg:not(.shape) { position: relative; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
+/* 跳、升、降摆在大拇指自然落下的地方，不贴边。位置是 Alan 2026-12-27 在截图上圈的，后来又让往右挪了一点点；横着的默认是 Alan 在 932×430 的手机上调好、截图给的，按屏幕比例算。--k 是一个键多大，--x、--y 是整组的正中离右边、底边多远
+   竖着：上下两个键。横着（cut）：一整个大按键沿“\”切成两半，右上是跳和升，左下是降；两半一样大、叠在一起，各露一半
+   --faint 是平时底色和边框多深，0 全透，1 最深。Alan 要淡、不挡画面，要调就调这个数；图标不跟着变，按下时照旧全亮 */
+#dive .lift { --faint: .4; --k: 96px; --x: min(70px, 18vw); --y: 169px; position: absolute; right: calc(var(--x) - var(--k) / 2); bottom: max(calc(env(safe-area-inset-bottom) + 12px), calc(var(--y) - var(--k) - 4px)); width: var(--k); height: calc(var(--k) * 2 + 8px); }
+@supports (height: 1dvh) { #dive .lift { --k: clamp(84px, 12.5dvh, 96px); --y: min(169px, 20dvh); } }
+#dive .lift.cut { --k: 164px; --x: min(158px, 16.95vw); --y: 108px; bottom: max(12px, calc(var(--y) - var(--k) / 2)); height: var(--k); }
+@supports (height: 1dvh) { #dive .lift.cut { --k: clamp(120px, 41.9dvh, 180px); --y: min(108px, 25.15dvh); } }
+#dive .lift button { position: absolute; right: 0; width: var(--k); height: var(--k); display: grid; place-items: center; color: #fff; font-size: calc(var(--k) * .46); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .58; transition: opacity .2s; animation: walk-in .22s var(--ease, ease-out); }
+#dive .lift .hop { top: 0; }
+#dive .lift .sink { bottom: 0; }
+#dive .lift button svg:not(.shape) { position: relative; filter: drop-shadow(0 0 2px rgb(0 0 0 / .7)) drop-shadow(0 1px 3px rgb(0 0 0 / .5)); }
 #dive .lift button::after { content: ""; position: absolute; inset: -4px; }
-#dive .lift:not(.fly) .hop svg:last-child, #dive .lift.fly .hop svg:nth-child(2) { display: none; }
-#dive .lift.fly button { animation-name: fly-in; }
-#dive .lift.fly .shape { stroke: var(--acc); }
+#dive .lift:not(.cut) .half, #dive .lift.cut .shape:not(.half) { display: none; }
+/* 中间留一条缝，按在缝里不算，免得按错 */
+#dive .lift .shape { fill: rgb(8 10 18 / .42); opacity: var(--faint); transition: fill .12s, stroke .12s, opacity .12s; } #dive .lift button:is(.on, .no, .dv-pick) .shape { opacity: 1; }
+#dive .lift.cut button { font-size: calc(var(--k) * .27); } #dive .lift.cut .hop { clip-path: polygon(104% -4%, -1% -4%, 104% 101%); } #dive .lift.cut .sink { clip-path: polygon(-4% 104%, 101% 104%, -4% -1%); }
+#dive .lift.cut .hop svg:not(.shape) { translate: 52% -52%; } #dive .lift.cut .sink svg:not(.shape) { translate: -52% 52%; }
+#dive .lift:not(.fly) .hop svg:last-child, #dive .lift.fly .hop svg:nth-child(3) { display: none; }
+#dive .lift.fly .hop { animation-name: fly-in; }
+#dive .lift.fly .hop .shape { stroke: var(--acc); }
 #dive .lift button.on { opacity: .78; color: #0a0b0d; filter: drop-shadow(0 0 5px var(--acc)); scale: 1.08; }
 #dive .lift button.on .shape { fill: var(--acc); stroke: #fff; }
 #dive .lift button.on svg:not(.shape) { filter: none; }
@@ -220,7 +231,14 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive:has(.lift:not([hidden])) .dv-read kbd { display: none; }
 #dive:has(.keys:not([hidden])) .dv-tale { visibility: hidden; }
 #dive .dv-switch { margin: 12px 8px 0 0; min-height: 44px; padding: 0 16px; background: var(--s-hover); font-size: var(--t3); }
-@media (max-height: 560px) { #dive .dv-tale { width: 240px; padding: 8px 12px 0; font-size: var(--t2); line-height: 1.4; } #dive .dv-tale b { font-size: var(--t4); } }
+/* 矮屏：剧情小卡让开右边的升、降 */
+@media (max-height: 560px) { #dive:has(.lift:not([hidden])) .dv-tale { right: calc(max(18px, env(safe-area-inset-right)) + 96px); }
+  #dive .dv-tale { width: 240px; padding: 8px 12px 0; font-size: var(--t2); line-height: 1.4; } #dive .dv-tale b { font-size: var(--t4); } }
+/* 自定义键位：别的收起来，只留按键和中间一条 */
+#dive.dv-fit > :not(.lift, .stick, .dv-fitbar, .veil) { visibility: hidden; } #dive.dv-fit .lift { --faint: 1; } #dive.dv-fit .lift button { opacity: .8; }
+#dive .lift button.dv-pick { opacity: 1; } #dive .lift button.dv-pick .shape { stroke: var(--acc); stroke-width: 3px; }
+#dive .dv-fitbar { position: absolute; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 8px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 14px; background: rgb(8 10 18 / .66); color: #fff; font-size: var(--t3); line-height: 1.4; text-align: center; pointer-events: auto; } #dive .dv-fitbar[hidden] { display: none; }
+#dive .dv-fitbar div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; } #dive .dv-fitbar button { min-width: 48px; min-height: 44px; padding: 0 14px; display: grid; place-items: center; color: #fff; background: rgb(255 255 255 / .14); font-size: var(--t3); } #dive .dv-fitbar button svg { font-size: var(--i3); } #dive .dv-fitbar button:disabled { opacity: .35; } #dive .dv-fitbar .dv-fitok { background: #fff; color: #0a0b0d; text-shadow: none; }
 /* 拍照：别的全收起来，只留底下一条 */
 #dive.dv-shoot > :not(.dv-photo, .dv-flash, .gauge, .stick, .veil) { visibility: hidden; } #dive.dv-shoot .stick.idle { visibility: hidden; }
 #dive .dv-photo { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; pointer-events: auto; color: #fff; }
@@ -234,7 +252,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .back, #dive .corner { opacity: .9; filter: drop-shadow(0 0 1px rgb(0 0 0 / .9)) drop-shadow(0 1px 4px rgb(0 0 0 / .7)); transition: opacity .5s; }
 @media (hover: hover) { #dive .back:hover, #dive .corner button:hover { background: rgb(8 10 18 / .5); } }
 #dive.calm:not(:has(:focus-visible)) :is(.back, .corner) { opacity: .28; }
-@media (prefers-contrast: more) { #dive .back, #dive .corner button { background: #000; } #dive .back, #dive .corner, #dive.calm:not(:has(:focus-visible)) :is(.back, .corner), #dive .stick, #dive .lift button { opacity: 1; } }
+@media (prefers-contrast: more) { #dive .lift { --faint: 1; } #dive .back, #dive .corner button { background: #000; } #dive .back, #dive .corner, #dive.calm:not(:has(:focus-visible)) :is(.back, .corner), #dive .stick, #dive .lift button { opacity: 1; } }
 #dive .corner .lock[aria-pressed=true] { color: var(--acc); }
 #dive .corner { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
 #dive .corner button { min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--i3); background: none; color: #fff; }

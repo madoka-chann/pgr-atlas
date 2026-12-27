@@ -7,7 +7,7 @@ export async function chat(page) {
   const root = el('div', ''), dot = el('i', 'dot'), open = btn('chat-open', '聊天', () => toggle(), icon('chat-circle-dots'), dot); root.id = 'chat'; root.dataset.page = page; dot.hidden = true; let box = null, loading = null, on = false;
   const draw = () => { root.classList.toggle('on', on); open.setAttribute('aria-expanded', on); if (on) { dot.hidden = true; open.title = tr('聊天'); open.setAttribute('aria-label', open.title); } };
   async function toggle(v = !on, quiet = false) { on = v; draw(); try { sessionStorage.setItem(KEY, on ? '1' : ''); } catch { /* 换一页就要重新点开 */ }
-    if (on && !box) { loading ||= import('./chat-box.mjs'); try { const m = await loading; box ||= m.make(root, { close() { toggle(false); open.focus(); }, news() { if (!on) { dot.hidden = false; open.title = tr('聊天，有新消息'); open.setAttribute('aria-label', open.title); } } }); } catch (e) { console.error(e); loading = null; on = false; draw(); return say('聊天没打开，再点一次试试'); } }
+    if (on && !box) { const slow = setTimeout(() => say('聊天正在打开，等一下'), 1200); loading ||= import('./chat-box.mjs'); try { const m = await loading; box ||= m.make(root, { close() { toggle(false); open.focus(); }, news() { if (!on) { dot.hidden = false; open.title = tr('聊天，有新消息'); open.setAttribute('aria-label', open.title); } } }); } catch (e) { console.error(e); loading = null; on = false; draw(); return say('聊天没打开，再点一次试试'); } finally { clearTimeout(slow); } }
     box?.show(on, quiet); }
   root.append(open); document.body.append(root); let was = ''; try { was = sessionStorage.getItem(KEY); } catch { /* 同上 */ } if (was) toggle(true, true); // 换一页，原来开着的接着开
 }
