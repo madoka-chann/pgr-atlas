@@ -5,7 +5,7 @@ const BIG = [['北极航线联合', [72, 78], [64, 82], [67, 108], [75, 104]], [
 const F = { zh: '"PGR Mid","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', bold: '"PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif', thin: '"PGR Light","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif' };
 export function ink(canvas, m, look, { picked, onHover, layers, faint, mute, quiet, blank, only, taken, first }) {
   const x = canvas.getContext('2d'), I = m.S.ink; let W = 0, H = 0, k = 1, hot = null, hits = [], keep = [], seen = -1e9;
-  const fit = () => { k = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
+  const fit = () => { k = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
   document.fonts.load('16px "PGR Bold"', '九'); document.fonts.load('16px "PGR Mid"', '九'); document.fonts.load('16px "PGR Light"', '九');
   let lane = 0; // 左边那条导航有多宽
   const list = m.places.map(p => ({ p, a: 0, rank: p.lm ? 0 : p.sure === 'stated' ? 1 : 2 })).sort((a, b) => a.rank - b.rank || b.p.r - a.p.r);

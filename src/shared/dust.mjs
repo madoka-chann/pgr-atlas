@@ -3,7 +3,7 @@ import { look, small } from './shell.mjs';
 const C = { night: [[91, 128, 214], [255, 224, 96]], sand: [[98, 160, 160], [246, 252, 252]], paper: [[120, 134, 139], [10, 11, 13]] }[look];
 export async function dust(canvas, onShape) {
   const [meta, buf] = await Promise.all([fetch(BASE + 'data/dust.json').then(r => r.json()), fetch(BASE + 'data/dust.bin').then(r => r.arrayBuffer())]), raw = new Int16Array(buf), N = small ? 7000 : meta.n, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const x = canvas.getContext('2d'); let W, H, k; const fit = () => { k = Math.min(1.5, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); addEventListener('resize', fit);
+  const x = canvas.getContext('2d'); let W, H, k; const fit = () => { k = Math.min(1.5, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * k; canvas.height = H * k; }; fit(); new ResizeObserver(fit).observe(canvas);
   const rnd = new Float32Array(N * 4).map(() => Math.random()), tone = Array.from({ length: 8 }, (_, i) => `rgb(${C[0].map((v, j) => Math.round(v + (C[1][j] - v) * i / 7)).join(' ')})`); let shape = 0, t = 0, az = .5, last = 0, near = true; const bins = Array.from({ length: 8 }, () => []);
   const ease = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   // 一处 15 秒：前 4 秒陆续聚拢，14 秒后散开。

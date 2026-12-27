@@ -1,4 +1,6 @@
 html,body{height:100%;overflow:hidden}
+/* 地图和关卡里，手指不缩放网页本身：不然双击一下网页放大，按键跑到屏幕外，就动不了了。地图自己的两指缩放不受影响，见 shell.mjs 的 noZoom */
+*{touch-action:pan-x pan-y}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ink{touch-action:none;cursor:grab}#ink:active{cursor:grabbing}#grain{position:fixed;inset:0;pointer-events:none}
 #head{position:fixed;left:calc(var(--rail) + 28px);top:24px;z-index:3;pointer-events:none}#head button,#head a{pointer-events:auto}
 #head .seg{margin-top:16px}
@@ -146,6 +148,14 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .dv-lock.on { opacity: 1; visibility: visible; }
 #dive .dv-lock svg { flex: none; font-size: 1.7em; color: var(--acc); }
 #dive .dv-lock small { font-size: .55em; opacity: .6; font-variant-numeric: tabular-nums; }
+#dive .dv-tilt { position: absolute; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 60px); transform: translateX(-50%); display: flex; align-items: stretch; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; background: rgb(8 10 18 / .5); font-size: var(--t3); line-height: 1.35; text-shadow: 0 0 4px #000, 0 1px 2px #000; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#dive .dv-tilt.on { opacity: 1; visibility: visible; pointer-events: auto; }
+#dive .dv-tilt-go { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0 4px 14px; color: #fff; text-align: left; } #dive .dv-tilt-go svg { flex: none; font-size: 26px; color: var(--glow); }
+#dive .dv-tilt.on .dv-tilt-go svg { animation: dv-tilt 1.6s ease-in-out .3s 2; }
+#dive .dv-tilt-x { flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; color: #fff; font-size: var(--i1); }
+#dive .dv-tilt::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--glow); opacity: .7; transform-origin: 0 50%; } #dive .dv-tilt.on::after { animation: dv-left var(--wait) linear forwards; }
+@keyframes dv-tilt { 0%, 15% { transform: none; } 55%, 80% { transform: rotate(90deg); } 100% { transform: none; } } @keyframes dv-left { to { transform: scaleX(0); } }
+#dive:has(.keys:not([hidden])) .dv-tilt { visibility: hidden; }
 #dive .dv-call.on { opacity: .9; }
 #dive .dv-call svg { font-size: var(--i2); }
 #dive .tip { position: absolute; left: 50%; bottom: max(7%, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: 10px 16px; max-width: calc(100vw - 32px); box-sizing: border-box; background: rgb(8 10 18 / .4); text-shadow: 0 0 4px #000, 0 1px 2px #000; text-align: center; text-wrap: balance; opacity: 0; transition: opacity .5s; }
@@ -166,7 +176,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 /* 摇杆和按键：半透明的外形加图标，平时淡，按下、跑起来才用强调色发亮。发亮要比手指大一圈，不然被挡住看不见 */
 #dive .shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: rgb(8 10 18 / .3); stroke: rgb(255 255 255 / .6); stroke-width: 1.5px; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
 #dive .shape path { vector-effect: non-scaling-stroke; }
-#dive .stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; opacity: .7; transition: opacity .2s; }
+#dive .stick { position: absolute; width: 136px; height: 136px; margin: -68px 0 0 -68px; opacity: .7; transition: opacity .2s; }
 #dive .stick .shape { fill: rgb(8 10 18 / .18); }
 #dive .stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .82); color: #0a0b0d; font-size: 28px; transition: background .12s, box-shadow .12s; }
 #dive .stick i svg:last-child, #dive .stick.run i svg:first-child { display: none; }
@@ -174,14 +184,13 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .stick.idle { left: calc(max(12px, env(safe-area-inset-left)) + 94px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 88px); opacity: .36; }
 #dive .stick.run .shape { stroke: var(--acc); }
 #dive .stick.run i { background: var(--acc); box-shadow: 0 0 8px var(--acc); }
-#dive .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 150px; height: 148px; }
+#dive .lift { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 84px; height: 146px; }
 #dive .lift button { position: absolute; width: 58px; height: 58px; display: grid; place-items: center; color: #fff; font-size: 27px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .58; transition: opacity .2s; animation: walk-in .22s var(--ease, ease-out); }
 #dive .lift .hop { width: 76px; height: 76px; right: 4px; bottom: 66px; font-size: 36px; }
-#dive .lift .soar { right: 86px; bottom: 34px; }
-#dive .lift .sink { right: 13px; bottom: 0; }
+#dive .lift .sink { bottom: 0; } #dive .lift.fly button { right: 9px; width: 66px; height: 66px; font-size: 32px; } #dive .lift.fly .hop { bottom: 76px; }
 #dive .lift button svg:not(.shape) { position: relative; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
 #dive .lift button::after { content: ""; position: absolute; inset: -4px; }
-#dive .lift:not(.fly) :is(.hop, .soar) svg:last-child, #dive .lift.fly :is(.hop, .soar) svg:nth-child(2) { display: none; }
+#dive .lift:not(.fly) .hop svg:last-child, #dive .lift.fly .hop svg:nth-child(2) { display: none; }
 #dive .lift.fly button { animation-name: fly-in; }
 #dive .lift.fly .shape { stroke: var(--acc); }
 #dive .lift button.on { opacity: .78; color: #0a0b0d; filter: drop-shadow(0 0 5px var(--acc)); scale: 1.08; }
@@ -242,7 +251,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .keylist dd { margin: 0; }
 @media (max-height: 560px) { #dive .keys { font-size: var(--t3); padding: 10px 16px 12px; } #dive .keys h2 { font-size: var(--t6); margin-bottom: 6px; } .keylist { gap: 2px 12px; line-height: 1.4; } }
 @media (max-height: 420px) and (min-width: 640px) { #dive .keys { width: min(620px, calc(100vw - 36px)); } #dive .keys .keylist { grid-template-columns: auto 1fr auto 1fr; gap: 6px 14px; } }
-@media (prefers-reduced-motion: reduce) { body > *, #dive .tip, #dive .dv-call, #dive .dv-lock { transition: none; } #dive .turn, #dive .ring .logo, #dive .lift button, #dive .point, #dive .dv-tale, #dive .dv-flash.dv-go { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { body > *, #dive .tip, #dive .dv-call, #dive .dv-lock, #dive .dv-tilt { transition: none; } #dive .dv-tilt .dv-tilt-go svg { animation: none !important; } #dive .turn, #dive .ring .logo, #dive .lift button, #dive .point, #dive .dv-tale, #dive .dv-flash.dv-go { animation: none !important; } }
 /* 卡片里的一章：左边跟着走，右边去剧情站读 */
 .both{display:flex;align-items:stretch;margin:0 -24px}.more .both .hit{flex:1;width:auto;min-width:0;margin:0;padding-right:8px}.both .go{display:flex;align-items:center;gap:6px;flex:none;padding:0 24px 0 12px;font-size:var(--t3);color:var(--s-acc)}.both .go:hover,.more>.hit:hover{background:var(--s-hover)}.both .go svg{font-size:var(--i2)}.go svg:last-child,.read svg:last-child,.hit svg:last-child:not(:first-child){font-size:var(--i1)}.hit svg:last-child:not(:first-child){margin:4px 0 0 auto;color:var(--s-soft)}.read svg{font-size:var(--i2)}.prose .site{color:var(--s-acc);text-decoration:none}
 
@@ -359,3 +368,15 @@ body:has(#polling:not([hidden])) #snack { bottom: 156px; }
 @media(min-height:561px) and (min-width:1001px){.walking #head h1{max-width:calc((100vw - var(--rail) - var(--ways,0px))/2 - 48px);text-wrap:balance}.walking.panelled #head h1{max-width:calc((100vw - var(--rail) - 340px - var(--ways,0px))/2 - 48px)}}
 /* 外文地名长：小图下面多给一行，断词加连字符 */
 html:not([lang^=zh]) .tile>span{-webkit-line-clamp:3;line-clamp:3;hyphens:auto;overflow-wrap:break-word}@media(max-width:600px),(max-height:560px){html:not([lang^=zh]) .tile{width:92px}}
+/* 地点卡片（card.mjs）：剧情两块用粗标题，是主角 */
+.told h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; font: 400 var(--t6)/1.3 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; color: var(--s-ink); margin-bottom: 4px; } .told h3 span { font: var(--t2) "PGR Latin", "PGR Mid", sans-serif; color: var(--s-soft); } .told { padding-top: 14px; } .spot + .told { margin-top: 8px; } .lost + .told { margin-top: 20px; } .spot { margin-top: 8px; }
+.told .both .hit { align-items: center; min-height: var(--h2); } .told .both .hit > svg { margin-top: 0; } .told .all { display: flex; align-items: center; gap: 4px; min-height: var(--h2); font-size: var(--t3); color: var(--s-acc); } .told .all svg { font-size: var(--i1); }
+/* 位置和投票收成一行，点开才展开 */
+.spot .line { display: flex; align-items: center; gap: 8px; min-height: var(--h2); } .spot summary { margin: 0 -24px; padding: 4px 24px; cursor: pointer; list-style: none; } .spot summary::-webkit-details-marker { display: none; } .spot summary:hover { background: var(--s-hover); } .spot .line > svg { flex: none; font-size: var(--i2); color: var(--s-acc); } .spot .line > svg:last-child:not(:first-child) { font-size: var(--i1); color: var(--s-soft); transition: transform .2s; } .spot[open] .line > svg:last-child { transform: rotate(90deg); } /* 外文长，一行放不下时票数折到下面 */ .spot .line > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; } .spot .line em { font-style: normal; font-size: var(--t2); line-height: 1.35; color: var(--s-soft); }
+#card .spot .sure { margin: 0; padding: 0; border: 0; } #card .spot .line .sure { font-size: var(--t3); line-height: 1.35; color: inherit; user-select: none; -webkit-user-select: none; } #card .lost .sure { color: var(--s-soft); } #card .spot .why { margin-top: 4px; } .spot[open] { padding-bottom: 8px; } .spot .polls { margin-top: 8px; padding-top: 0; border: 0; } .lost .polls { margin-top: 16px; } .lost .polls h3 { flex-wrap: wrap; gap: 0 12px; font: 400 var(--t6)/1.3 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; color: var(--s-ink); } .lost .polls h3 span { font: var(--t2) "PGR Latin", "PGR Mid", sans-serif; color: var(--s-soft); }
+/* 标位置：没位置的地点，这是卡片上最要紧的一件事，用实心按钮；别处只是一条次要的路，写成链接 */
+#card .ask { justify-content: center; background: var(--main); color: var(--main-ink); border: 0; } #card .ask svg { font-size: var(--i3); color: var(--main-ic); } #card :is(details.spot .ask, .ask.quiet) { justify-content: flex-start; margin-top: 4px; padding: 0 6px; background: none; font-size: var(--t3); color: var(--s-acc); text-decoration: underline; text-underline-offset: 4px; } #card :is(details.spot .ask, .ask.quiet):hover { background: var(--s-hover); } #card :is(details.spot .ask, .ask.quiet) svg { width: 22px; font-size: var(--i2); color: var(--s-acc); }
+/* 关于模型：最底下，字小一号 */
+.about { margin-top: 24px; padding: 12px; background: var(--s-hover); } .about h3 { font-weight: 400; font-size: var(--t2); color: var(--s-soft); } #card .about .why { margin-top: 0; } .about .made { margin-top: 4px; padding: 0; border: 0; } .about .invite { font-size: var(--t2); color: var(--s-soft); }
+/* 底下一排只有一个实心按钮，别的只留图标 */
+#card .row .lone { flex: 0 0 52px; padding: 0; } #card .row .lone svg { font-size: var(--i3); }

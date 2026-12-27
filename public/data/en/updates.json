@@ -1,1 +1,10 @@
-{}
+{
+"手机竖着进入内部，会提示旋转屏幕，4 秒后自己消失": "On a phone held upright, going inside now suggests rotating your screen. The tip goes away after 4 seconds",
+"“图层”里能隐藏大家标的、还没定下来的位置": "Layers can now hide spots people marked that are not settled yet",
+"手机上连点两下跳跃键起飞，再连点两下落地，松手停在原高度": "On phones, double-tap Jump to fly and again to land. Let go to stay at that height",
+"手机左边一大片都能按出摇杆，按下就锁住": "On phones, the stick now works across a large area on the left and stays where you press",
+"操作引导只在第一次进入内部时出现，“操作”里能重看": "The controls guide appears only the first time you go inside. See it again under Controls",
+"地点卡片先看剧情，标地点时建筑跟着鼠标走": "Place cards now put the story first, and a building follows your mouse while you pin it",
+"进入内部后转动手机，画面不再变形": "The view no longer looks distorted after you rotate your phone inside",
+"手机上双击不再放大网页，“添加成 App”点一次叉就不再出现": "Double-tapping no longer zooms the page on phones, and one tap on × now removes \"Add as app\" for good"
+}

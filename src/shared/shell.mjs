@@ -35,6 +35,16 @@ export const input = (() => { const KEY = 'pgr-map-input', run = new Set(); let 
   const see = e => { if (e.pointerType === 'touch') { at = e.timeStamp; to('touch'); } /* 手指点过以后，浏览器会补发一次假的鼠标事件，一秒内的不算 */ else if ((e.type === 'wheel' || e.pointerType === 'mouse') && e.timeStamp - at > 1000) to('mouse'); };
   for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) addEventListener(n, see, { capture: true, passive: true });
   return { get touch() { return kind === 'touch'; }, get mouse() { return kind === 'mouse'; }, /* 最近一下按的是键盘 */ get keys() { return keys; }, on(f) { run.add(f); } }; })();
+// 地图和关卡里不让网页本身被放大。安卓认网页开头的 user-scalable=no，苹果不认，光写 touch-action 有的版本也拦不住（webkit.org/b/218015），所以再拦一道：
+//   很快点第二下时拦住这一下，是按钮或链接就替它按，连点照样算；输入框不管，双击选字照常。画布上由地图和关卡自己管。
+//   万一还是放大了，马上缩回来；正在打字时等打完。
+export const noZoom = () => { let last = [-1e9, 0, 0], from = null; const own = t => t.closest('input,textarea,select,label,video,iframe,#ink');
+  for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => { const t = e.changedTouches[0]; from = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { capture: true, passive: true });
+  document.addEventListener('touchend', e => { const t = e.changedTouches[0], x = t.clientX, y = t.clientY, tap = from && !e.touches.length && Math.hypot(x - from[0], y - from[1]) < 10; if (!tap) { last = [-1e9, 0, 0]; return; } const twice = e.timeStamp - last[0] < 400 && Math.hypot(x - last[1], y - last[2]) < 50; last = [e.timeStamp, x, y];
+    if (!twice || !e.cancelable || !(e.target instanceof Element) || own(e.target)) return; e.preventDefault(); const b = e.target.closest('button,a,summary,[role=button]'); if (b && !b.disabled) b.click(); }, { capture: true, passive: false });
+  const v = visualViewport, meta = document.querySelector('meta[name=viewport]'), want = meta?.content; if (!v || !meta) return; let busy = 0;
+  const back = () => { if (v.scale < 1.02 || busy || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; const root = document.documentElement.style, put = (text, w) => { meta.content = text; root.width = w; /* 要重新排一次版，浏览器才按新的来 */ }; busy = setTimeout(() => { put(want, ''); busy = 0; back(); }, 300); put('width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover', 'calc(100% - 1px)'); scrollTo(0, 0); }; v.addEventListener('resize', back); document.addEventListener('focusout', () => setTimeout(back, 300)); };
 // 手机上长按：画布、按钮、地名、卡片都不弹系统菜单；能选中的正文照常。电脑右键不管。
 addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && e.target instanceof Element && input.touch && !/INPUT|TEXTAREA/.test(e.target.tagName) && getComputedStyle(e.target).userSelect !== 'text') e.preventDefault(); });
 
@@ -48,7 +58,7 @@ export const REPO = REPO_AT, LOTR = 'https://lotrproject.com/', STATION = 'https
 const DISCORD = 'https://discord.com/users/591918337727004693', CREW = 'https://discord.gg/24hawEmBMs';
 /* 页脚里接在别的话后面 */ const then = a => [away && lang !== 'ja' && lang !== 'tw' ? ' · ' : '　', a]; export const thenDiscord = () => then(discord()), thenCrew = () => then(crew());
 export const crew = ico => off('', CREW, 'Discord 群组', ico ? icon('arrow-square-out') : '');
-export const discord = ico => off('', DISCORD, 'Discord', ico ? icon('arrow-square-out') : '');
+export const discord = (ico, name = 'Discord') => off('', DISCORD, name, ico ? icon('arrow-square-out') : '');
 export const thanks = () => [el('p', '', '项目灵感：', off('', LOTR, 'LotrProject'), '。与它和它的作者无关，没有用它的图片和文字。'), el('p', '', '阅读顺序参考了', off('', STATION, '战双帕弥什剧情小站'), '（B 站 @冬凌寒冰雪）。几处年份参考了民间年表，卡片上写明了是哪几处。'), el('p', '', '《战双帕弥什》及相关内容的权利归原权利人所有。这里是玩家自制，与库洛游戏没有隶属或合作关系。')];
 
 // 全屏。苹果手机的浏览器不支持网页全屏，那里 fullBtn 什么都不给。

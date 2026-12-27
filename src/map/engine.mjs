@@ -111,7 +111,7 @@ export async function open(canvas, { style: styleId = 'sand', small = false, pla
 
   const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   gl.outputColorSpace = T.LinearSRGBColorSpace; // 颜色在着色器里已经是屏幕上的值
-  let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); gl.setPixelRatio(dpr);
+  let ratio = devicePixelRatio || 1, fine = false, cut = 1; const dots = () => Math.min(ratio, fine ? 2 : small ? 1.5 : 1.75) * cut; gl.setPixelRatio(dots()); // fine：走进关卡时画细一点；cut：太慢了就少画几成
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 1, 9000), bg = new T.Color(...S.bg); scene.background = bg;
   const hTex = new T.DataTexture(raw, NX, NY, T.RedFormat, T.HalfFloatType); hTex.internalFormat = 'R16F'; hTex.magFilter = hTex.minFilter = T.LinearFilter; hTex.needsUpdate = true;
   const fTex = await main; onProgress(2); const blank = (...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; }; // 占位：没有湖、没有河，海岸用粗的那份，海深取中间
@@ -238,17 +238,20 @@ void main(){ float d = length(vL), ring = 0., k = 0.; vec3 line = vec3(0.), fill
   const ray = new T.Raycaster(), pick = (px, py) => { ray.setFromCamera({ x: px / vw.w * 2 - 1, y: 1 - py / vw.h * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; if (d.y >= -1e-3) return null; let t = Math.max(0, (o.y - 40) / -d.y); for (let i = 0; i < 90; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = Math.max(0, ground(x, z)); if (y - g < .4) return [x, z]; t += Math.max(.3, (y - g) * .55); } return null; };
   // 鼠标指着的地方，在高度为 h 的水平面上是哪一点。拖动时用。
   const aim = (px, py, h) => { ray.setFromCamera({ x: px / vw.w * 2 - 1, y: 1 - py / vw.h * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -.02) return null; const t = (h - o.y) / d.y; return t > 0 ? [o.x + d.x * t, o.z + d.z * t] : null; };
-  const resize = () => { vw.w = canvas.clientWidth; vw.h = canvas.clientHeight; gl.setSize(vw.w, vw.h, false); cam.aspect = vw.w / vw.h; cam.updateProjectionMatrix(); }; resize(); addEventListener('resize', resize);
+  // 画面永远跟着画布此刻的真实大小走。每帧画之前都对一遍，不只等 resize：转屏、折叠屏开合、地址栏收起、浏览器缩放时，有的浏览器先发消息、过一会儿尺寸才变，变了又不再说一声，画面就被拉歪了
+  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; vw.w = w; vw.h = h; ratio = devicePixelRatio || 1; gl.setPixelRatio(dots()); gl.setSize(vw.w, vw.h, false); cam.aspect = vw.w / vw.h; cam.updateProjectionMatrix(); }; resize(); addEventListener('resize', resize);
+  // 尺寸变了却没人说的，替浏览器说一声，按钮、地名、面板也一起重排
+  const fits = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h && (w !== vw.w || h !== vw.h)) { resize(); dispatchEvent(new Event('resize')); } else if ((devicePixelRatio || 1) !== ratio) resize(); };
   // 玩家一次标了很多处时，模型排着队下，同时最多六座
   const line = []; let going = 0; const inTurn = f => new Promise((ok, no) => { line.push(async () => { try { ok(await f()); } catch (e) { no(e); } }); const next = async () => { if (going > 5 || !line.length) return; going++; await line.shift()(); going--; next(); }; next(); });
   const X = {}; // 进关卡时镜头和画面由那边接管，见 src/level/enter.mjs
   const frame = []; let since = 0; frame.push(dt => { if ((since += dt) > .2) { since = 0; lms.tick(); } }); let last = performance.now(), slow = 0; const intro = { t: 0, on: false };
-  const tick = now => { const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); /* settle 用的是当下的钟，下一帧的时间可能还早一点，不能倒着走 */ last = now; U.uTime.value += dt; if (board) U.uFogAt.value.set(cur.dist * 1.6 + 200, cur.dist * 3 + 700); else U.uFogAt.value.set(cur.dist * 1.25 + 200, cur.dist * 2.5 + 1500); if (intro.on) { intro.t = Math.min(1, intro.t + dt / 3.4); U.uRise.value = smooth(intro.t); }
+  const tick = now => { const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); /* settle 用的是当下的钟，下一帧的时间可能还早一点，不能倒着走 */ last = now; fits(); U.uTime.value += dt; if (board) U.uFogAt.value.set(cur.dist * 1.6 + 200, cur.dist * 3 + 700); else U.uFogAt.value.set(cur.dist * 1.25 + 200, cur.dist * 2.5 + 1500); if (intro.on) { intro.t = Math.min(1, intro.t + dt / 3.4); U.uRise.value = smooth(intro.t); }
     along(dt); const k = leg?.cam ? 0 : 1 - Math.exp(-dt * rate); for (const n of ['x', 'z', 'az', 'pol', 'up']) cur[n] += (goal[n] - cur[n]) * k; cur.dist *= Math.pow(goal.dist / cur.dist, k); /* 远近按倍数追，拉近拉远一样匀 */ off += (view.off - off) * (1 - Math.exp(-dt * 4)); down += (view.down - down) * (1 - Math.exp(-dt * 4)); if (Math.abs(off) + Math.abs(down) > .5) cam.setViewOffset(vw.w, vw.h, off, down, vw.w, vw.h); else cam.clearViewOffset(); gy += (Math.max(0, ground(cur.x, cur.z)) * U.uRise.value - gy) * (1 - Math.exp(-dt * 4)); place(); X.pose?.(cam, dt); if (!X.draw?.(dt)) gl.render(scene, cam);
-    if (dt > .036 && ++slow > 40 && dpr > .85) { slow = 0; dpr = Math.max(.85, dpr * .85); gl.setPixelRatio(dpr); resize(); } else if (dt < .03) slow = Math.max(0, slow - 1);
+    if (dt > .036 && ++slow > 40 && dots() > .85) { slow = 0; cut = Math.max(.85 / (dots() / cut), cut * .85); resize(); } else if (dt < .03) slow = Math.max(0, slow - 1);
     for (const f of frame) f(dt); };
   // 手机走进关卡时画得更细，出来还原。地图已经因为太慢降过清晰度的，说明这台手机吃不消，不加
-  const DPR = dpr; let fine = false; const crisp = v => { if (!small || v === fine || v && dpr < DPR) return; fine = v; dpr = v ? Math.min(devicePixelRatio || 1, 2) : DPR; gl.setPixelRatio(dpr); resize(); };
+  const crisp = v => { if (!small || v === fine || v && cut < 1) return; fine = v; if (!v) cut = 1; resize(); };
   let run = requestAnimationFrame(function loop(t) { run = requestAnimationFrame(loop); tick(t); });
   return { X, gl, small, crisp, span: [W, H], get far() { return MAX; }, set far(v) { MAX = Math.max(FAR, v || 0); }, surface, center: () => new T.Vector3(cur.x, gy + lift(cur), cur.z), S, geo, board, rest, lms, sharp: lms.sharp, cam, cur, goal, HOME, vw, places: spots, U, scene, world, height, ground, at, back, project, foresee, pick, aim, frame, resize, keep, view,
     fly, land, arc, hold(o) { leg = null; Object.assign(goal, o); keep(goal); Object.assign(cur, goal); }, get flying() { return !!leg; },
