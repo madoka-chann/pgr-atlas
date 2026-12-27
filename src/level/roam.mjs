@@ -6,7 +6,8 @@
 //   触屏的做法照成熟手游，不是自己定的：
 //     按键摆在哪、摇杆多大：战双空中花园探索界面 UiBigWorldExplorationControl，按 1080 高的画布换算到手机。
 //     按下就算、手指滑出去也不断：Roblox 公开的 PlayerScripts（TouchJump）。
-//     景物跟着手指走，横竖一样快；甩得快才多转一点。照搬过 Roblox 的快慢，那是给第三人称用的，第一人称会晕，别改回去。
+//     手指往哪划，视角就往哪转，左右上下都是，和 Roblox 的 CameraInput、BaseCamera 一样。原来反着（景物跟着手指走），用户说不习惯；习惯那种的在“操作”里能换。
+//     手指划多少，景物就走多少，横竖一样快；甩得快才多转一点。照搬过 Roblox 的快慢，那是给第三人称用的，第一人称会晕，别改回去。
 //     摇杆只认左下角：横屏左边四成、下面三分之二，竖屏左半边、下面四成（Roblox 的 DynamicThumbstick）。别处划都是看四周。
 //     按键只画图标，按下发亮，用得上的才出现（Apple 的游戏操控指南）。形状跟着三套样子走，和进关卡的进度环一样。
 //     推过头时底盘跟着手指走，往回一拨马上反向：Roblox 的 DynamicThumbstick。
@@ -58,7 +59,9 @@ export function roam({ c, ui, height, exit, sheet: onsheet = () => {}, name = ()
   const idle = () => { stick.hidden = !(R.on && input.touch); stick.className = 'stick idle'; stick.style.left = stick.style.top = knob.style.transform = ''; };
   // 跳和起飞。连按两下，第一下照样马上跳起来，不等第二下
   const fly = v => { const b = R.body; if (!b.soar(v)) { if (!v) tour.did('land'); say('下面没有能落脚的地方', 3); soar.classList.remove('no'); void soar.offsetWidth; soar.classList.add('no'); } else { buzz(18); if (v) { tour.did('jump'); tour.did('fly'); } else tour.did('land'); if (tour.must) taught = told = true; else if (!v) { if (taught) hush(); } else if (!taught) { taught = told = true; say(input.touch ? [['caret-double-up', '升'], ['caret-double-down', '降'], ['arrow-line-down', '落下']] : '空格上升，Q 下降，再连按两下空格落下', 5); } else hush(); } }, calm = matchMedia('(prefers-reduced-motion: reduce)'), buzz = n => { try { navigator.vibrate?.(n); } catch {} }, leap = () => { const now = performance.now(); if (now - hopAt < DOUBLE) { hopAt = -1e9; fly(!R.body.fly); } else { hopAt = now; R.body.jump(); tour.did('jump'); } };
-  const swipe = (p, dx, dy, t) => { const v = Math.hypot(dx, dy) / clamp(t - (p.at ?? t - 16), 8, 50); p.at = t; p.v = p.v === undefined ? v : p.v + (v - p.v) * .4; turn(dx, dy, SWIPE * clamp(1 + (p.v - 1.2) * .5, 1, FLICK)); };
+  // 手机上滑动的方向，只记在这台设备上。电脑不受影响
+  const BACK = 'pgr-level-look-back'; let reversed = false; try { reversed = !!localStorage.getItem(BACK); } catch {} const flip = () => { reversed = !reversed; try { reversed ? localStorage.setItem(BACK, 1) : localStorage.removeItem(BACK); } catch {} };
+  const swipe = (p, dx, dy, t) => { const v = Math.hypot(dx, dy) / clamp(t - (p.at ?? t - 16), 8, 50); p.at = t; p.v = p.v === undefined ? v : p.v + (v - p.v) * .4; turn(dx, dy, SWIPE * clamp(1 + (p.v - 1.2) * .5, 1, FLICK) * (reversed ? 1 : -1)); };
   const under = (x, y) => innerWidth > innerHeight ? x < innerWidth * .4 && y > innerHeight / 3 : x < innerWidth * .5 && y > innerHeight * .6;
   const turn = (dx, dy, k = 1) => { const f = 2 * Math.tan(R.fov * Math.PI / 360) / height() * k; R.yaw += dx * f; R.pitch = clamp(R.pitch + dy * f, -LOOK, LOOK); };
   const eat = e => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, on = (t, n, f, o = {}) => t.addEventListener(n, e => { if (R.on) f(e); }, { capture: true, ...o });
@@ -82,7 +85,7 @@ export function roam({ c, ui, height, exit, sheet: onsheet = () => {}, name = ()
   // 刚松开鼠标的一秒左右，浏览器不让再锁
   const lock = () => { const no = () => R.on && !R.locked && say('刚松开鼠标，等一下再点', 2); try { c.requestPointerLock()?.catch?.(no); } catch { no(); } };
   // 操作说明：打开时松开鼠标、停住；关掉时，原来锁着鼠标的接着锁上（按 Esc 关的浏览器不让锁，点一下就行）
-  const list = () => { const b = btn('dv-switch', '', () => { tale.toggle(); list(); }, tale.off ? '显示剧情点' : '隐藏剧情点'); keys.querySelector('.list').replaceChildren(keyList(LEVEL[input.touch ? 'touch' : 'pc']), ...tales.length ? [b] : []); };
+  const list = () => { const b = btn('dv-switch', '', () => { tale.toggle(); list(); }, tale.off ? '显示剧情点' : '隐藏剧情点'); keys.querySelector('.list').replaceChildren(keyList(LEVEL[input.touch ? 'touch' : 'pc']), ...tales.length ? [b] : [], ...input.touch ? [btn('dv-switch dv-flip', '', () => { flip(); list(); }, reversed ? '滑动方向：反向' : '滑动方向：正常')] : []); };
   // 中途换了手指或鼠标：提示、升降按钮、操作说明一起换
   input.on(() => { if (!R.on) return; if (input.touch) { uncall(); unlock(); } lift.hidden = !input.touch; if (!walk) idle(); if (open) list(); else if (tour.on) tour.swap(input.touch ? 'touch' : 'pc', untold()); else hush(); beckon(); });
   const sheet = (v, relock = true) => { if (v === open) return; open = v; onsheet(v); if (v) { after = null; uncall(); back = R.locked; release(); halt(); hush(); list(); unlock(); } else tour.pause(false); keys.hidden = !v; info.setAttribute('aria-expanded', v); document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };

@@ -1,0 +1,7 @@
+/* 公告，配 news.mjs。尺寸和颜色用 shell.css 的变量。外框不留边距，点到 dialog 自己就是点在外面 */
+#news{position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(440px,calc(100vw - 32px));height:fit-content;max-height:min(560px,calc(100dvh - 32px));overflow:hidden;outline:0;font-size:var(--t4);animation:rise .3s var(--ease)}#news[open]{display:flex}#news::backdrop{background:rgb(5 7 12/.32)}
+[data-look=paper] #news,[data-look=night] #news{border:var(--edge)}
+#news .list{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:24px}#news .x{z-index:1;background:var(--s-bg)}#news .x:hover{background:var(--s-hover)}
+#news article+article{margin-top:24px;padding-top:24px;border-top:1px solid var(--s-line)}#news time{display:block;padding-right:40px;font-size:var(--t2);color:var(--s-soft)}#news h2{margin:4px 0 12px;font:400 var(--t8)/1.25 "PGR Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}#news p{line-height:1.6;text-wrap:pretty;-webkit-user-select:text;user-select:text}
+#news .go{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}#news .go a{display:inline-flex;align-items:center;gap:8px;min-height:var(--h2);font-size:var(--t5);color:var(--s-acc)}#news .go span{text-decoration:underline;text-underline-offset:4px}#news .go svg{flex:none;font-size:var(--i3)}#news .go svg:last-child{font-size:var(--i1)}
+@media(max-height:560px){#news .list{padding:16px 20px}#news h2{margin-bottom:8px}#news .go{margin-top:8px}}

@@ -18,13 +18,14 @@ export function first({ m, at, votes, models, clear, idle }) {
       const cy = (Math.min(top, y - 22) + y + 10) / 2, d = Math.hypot(x - X, cy - Y) + 90 * m.places.filter(o => o !== p && o.show !== false && o.x != null && Math.hypot(...m.project(o.x, o.y, o.z).slice(0, 2).map((v, i) => v - (i ? y : x))) < r + 34).length /* 挤在一起的靠后，亮的那块里只有它 */; if (d < near && at(x, y) === p) { near = d; best = { x: x - r, y: Math.min(top, y - 22), w: 2 * r, h: y + 10 - Math.min(top, y - 22) }; } }
     if (!best) return null; const box = document.body.appendChild(el('div', '')); box.id = 'first-spot'; box.style.cssText = `left:${best.x}px;top:${best.y}px;width:${best.w}px;height:${best.h}px`; return box; };
   const tool = n => document.querySelector(`#rail [data-n=${n}]`);
-  const list = () => [
+  const list = () => { const pin = document.querySelector('.app-pin'), app = shown(pin) && !pin.dataset.inside ? pin : null; return [
     [spot(), '点一个地点', models ? '看这里发生过什么。想改模型，也从这里交，收下会署名' : '看这里发生过什么'],
     [tool('route'), '走一条路线', '按剧情先后，一站一站看'],
     [tool('marks'), votes() ? '标地点，投票' : '标地点', votes() ? '觉得哪里不对，点出你认为的位置，大家一起投' : '觉得哪里不对，点出你认为的位置'],
     [document.querySelector('.chat-open'), '和大家聊天', '不用注册，点开就能说话'],
-    [document.querySelector('#rail [aria-controls=menu]'), '其他都在菜单里', '全屏、添加成 App、换主题，也能重看引导'],
-  ].filter(s => shown(s[0]));
+    app && [app, '添加成 App', app.dataset.full ? '还是这个网站，但能带给你全屏的体验。换主题、重看引导在菜单里' : '打开还是这个网站，以后桌面上点一下就进来。换主题、重看引导在菜单里'],
+    !app && [document.querySelector('#rail [aria-controls=menu]'), '其他都在菜单里', '全屏、添加成 App、换主题，也能重看引导'],
+  ].filter(s => s && shown(s[0])); };
 
   async function start(again) {
     if (busy) return; busy = true; let css, left = 0, over = () => {}; const end = new Promise(f => { over = f; });

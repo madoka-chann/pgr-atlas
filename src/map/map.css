@@ -205,7 +205,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .dv-read { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--t2); color: #fff; opacity: .85; pointer-events: auto; } #dive .dv-read svg { font-size: var(--i1); } #dive .dv-read kbd { padding: 0 5px; border: 1px solid; font: inherit; font-size: var(--t1); }
 #dive:has(.lift:not([hidden])) .dv-read kbd { display: none; }
 #dive:has(.keys:not([hidden])) .dv-tale { visibility: hidden; }
-#dive .dv-switch { margin-top: 12px; min-height: 44px; padding: 0 16px; background: var(--s-hover); font-size: var(--t3); }
+#dive .dv-switch { margin: 12px 8px 0 0; min-height: 44px; padding: 0 16px; background: var(--s-hover); font-size: var(--t3); }
 @media (max-height: 560px) { #dive .dv-tale { width: 240px; padding: 8px 12px 0; font-size: var(--t2); line-height: 1.4; } #dive .dv-tale b { font-size: var(--t4); } }
 /* 拍照：别的全收起来，只留底下一条 */
 #dive.dv-shoot > :not(.dv-photo, .dv-flash, .gauge, .stick, .veil) { visibility: hidden; } #dive.dv-shoot .stick.idle { visibility: hidden; }

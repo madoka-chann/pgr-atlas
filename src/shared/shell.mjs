@@ -99,6 +99,11 @@ export function upto(data, id) { const s = el('select'), add = (to, v, t) => { c
   s.onchange = () => { if (!s.value) return; data.read(s.value); say(data.choice === 'all' ? '好，全部显示' : '后面的内容已按读到的地方收起'); }; return s; }
 export const PAGES = [['home', '首页', 'house', BASE], ['map', '地图', 'map-trifold', BASE + 'map/'], ['time', '年表', 'clock-counter-clockwise', BASE + 'time/'], ['follow', '跟着读', 'book-open', BASE + 'map/#follow'], ['kin', '关系', 'tree-structure', BASE + 'kin/'], ['people', '人物', 'users-three', BASE + 'people/'], ['stat', '统计', 'chart-bar', BASE + 'stat/'], ['words', '台词', 'quotes', BASE + 'words/'], ['six', '几步之内', 'share-network', BASE + 'six/'], ['table', '元素表', 'hexagon', BASE + 'table/'], ['today', '今天', 'calendar-dots', BASE + 'today/']];
 export const READY = new Set(PAGES.map(p => p[0]));
+// 公告：每次进网站弹一次最新的，内容和怎么发见 news.mjs。greeted 等到它关掉（不用弹就马上好），会自己动、自己弹的都排在它后面。
+// 等这一页打开了才去下载，不拖慢打开；“进来一次”按 sessionStorage 算，存不了的不弹，不然换一页弹一次。拍图用的 ?still 和搜索引擎也不弹
+const news = all => import('./news.mjs').then(m => m.show(all)).catch(e => console.error(e)); // 没下来就算了
+const fresh = () => { const KEY = 'pgr-map-news'; if (new URLSearchParams(location.search).has('still') || /bot|crawl|spider|slurp/i.test(navigator.userAgent)) return false; try { if (sessionStorage.getItem(KEY)) return false; sessionStorage.setItem(KEY, '1'); return true; } catch { return false; } };
+export const greeted = !fresh() ? Promise.resolve() : new Promise(f => { if ('ready' in root.dataset) return f(); const o = new MutationObserver(() => { if ('ready' in root.dataset) { o.disconnect(); f(); } }); o.observe(root, { attributes: true, attributeFilter: ['data-ready'] }); }).then(() => new Promise(f => setTimeout(f, 600))).then(() => news());
 export function shell(page, { tools = [], data = null } = {}) {
   const rail = $('#rail') || document.body.appendChild(el('nav')); rail.id = 'rail'; rail.classList.toggle('has-tools', !!tools.length); rail.setAttribute('aria-label', tr('主导航'));
   const go = id => { const p = PAGES.find(p => p[0] === id), a = link('item page' + (id === page ? ' now' : ''), p[3], icon(p[2]), el('span', '', p[1])); if (id === page) a.setAttribute('aria-current', 'page'); return a; };
@@ -113,6 +118,7 @@ export function shell(page, { tools = [], data = null } = {}) {
   // 换语言单独占左栏最下面一格
   rail.append(tongues.open); tongues.open.title = tongueTitle; tongues.box.append(...Object.keys(NAMES).map(k => { const b = btn('', '', () => switchLang(k), raw(NAMES[k])); b.lang = TAGS[k]; b.setAttribute('aria-pressed', k === lang); return b; }));
   menu.append(el('nav', 'pages', PAGES.filter(p => READY.has(p[0])).map(p => { const a = link(p[0] === page ? 'now' : '', p[3], icon(p[2]), el('span', '', p[1])); a.addEventListener('click', e => { toggle(false); if (p[0] === 'time' && list && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); list.run(true); } }); return a; })));
+  menu.querySelector('.pages').append(btn('', '', () => { toggle(false); news(true); }, icon('megaphone'), el('span', '', '公告')));
   if (data) menu.append(el('label', 'row', el('span', '', '读到哪里'), upto(data, 'upto')));
   // 手机上左栏、底栏放不下“主题”，写在菜单里；看得见那个按钮时这一行不出现
   const row = menu.appendChild(el('div', 'row', el('span', '', '主题'), el('div', 'seg', choose()))); open.addEventListener('click', () => row.hidden = !!themes.open.offsetWidth); themes.box.append(...choose());
