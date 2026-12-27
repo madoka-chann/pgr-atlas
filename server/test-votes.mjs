@@ -15,6 +15,9 @@ const root = path.resolve(import.meta.dirname, '..'); let bad = 0, n = 0; const 
   b = new Box(); for (let i = 0; i < 30; i++) go(b, i, A, i * 1e3, 'one'); ok(b.view(0)[2][0][1] === 3 && !b.view(0)[4] && !b.frozen, '一个网络投三十次，只计三票，立不了模型，也冻不住别人');
   b = new Box(); for (let i = 0; i < 40; i++) { go(b, 1, A, i * 1e3); go(b, 1, null, i * 1e3); } ok(!b.frozen, '一个人反复投了又撤，冻不住');
   b = new Box(); for (let i = 0; i < 5; i++) go(b, i, A, 0); for (let i = 10; i < 40; i++) go(b, i, B, 2 * H + i * 1e3); ok(is(top(b, 3 * H), A) && is(top(b, 3 * D), B), '一小时涌来三十个人投别处：先退回涌来以前，两天以后才认');
+  b = new Box(); for (let i = 0; i < 40; i++) go(b, i, [40 + i % 5 * .2, 100], i * 1e3); ok(top(b, H) && b.view(H)[2][0][1] === 40 && b.view(H)[4], '原来没位置、没人标过的，一分钟来四十个人标同一处：照样立起来，不冻');
+  b = new Box(RULES, true); for (let i = 0; i < 40; i++) go(b, i, A, i * 1e3); ok(top(b, H) === null && is(top(b, 3 * D), A), '原来有位置的，一下子涌来四十个人：两天内原来那座不动');
+  b = new Box(); for (let i = 0; i < 40; i++) go(b, i, [i * 4 - 78, i * 8 - 160], i * 1e3); ok(is(top(b, H), [-78, -160]) && b.view(H)[2].length === 40 && !b.view(H)[4], '四十个人标四十处：先标的那处领先，不跳来跳去'); { const seen = new Set(); b = new Box(); for (let i = 0; i < 40; i++) { go(b, i, i % 2 ? A : B, i * 1e3); seen.add(String(top(b, i * 1e3))); } ok(seen.size === 1, '两处轮流各来二十票，一路平票：一次也没换'); }
   b = new Box(); go(b, 1, [30, 40, 'moon'], 0); go(b, 2, [35, 44, 'moon'], 0); go(b, 3, [30, 40], 0); ok(b.view(0)[2].length === 2, '月面和地面分开算'); }
 
 // 二、服务

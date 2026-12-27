@@ -1,5 +1,5 @@
 // 从地图走进关卡：一条连续的镜头路线。这里只管地图和落地之前；落地以后全部交给 roam.mjs。
-//   对着能进的地标一直放大：到底以后再多放大一小段就触发，后面镜头自己走完，不用再滚，也不用点。没到那一段就停手，退回原位。点“走进某地”或卡片上的“走进去”也一样。
+//   对着能进的地标一直放大：到底以后再多放大一小段就触发，后面镜头自己走完，不用再滚，也不用点。没到那一段就停手，退回原位。点“进入某地内部”或卡片上的“进入内部”也一样。
 //   下载时镜头先慢慢往前推，下完接着飞进去，中间不停顿、不跳。往回滚、双指捏合、点“不进了”、按 Esc 都能退回地图。
 //   s = 0  还在地图上
 //   0→PEEK 等下载时慢慢推近，画的还是地图；0→.25 沙盘原地换成同一块关卡；.25→.6 关卡铺开、天空出来，地图退出画面；.6→1 降到人的高度
@@ -112,7 +112,7 @@ export function enter(m, c, { levels, url, tex, worker, tales = () => [], still 
     if (S.fail) { put(step, '没打开，可能是网断了'); put(size, '点“重试”，或再放大一次'); return; } arcs.forEach((a, i) => a.setAttribute('stroke-dasharray', `${i < q.n ? 94 : i > q.n || !q.all ? 0 : clamp(q.got / q.all, 0, 1) * 94} 300`));
     put(step, slow ? '网有点慢，还在下' : S.ready ? '准备好了' : STEPS[q.n]); put(size, q.n === 2 ? q.all ? `${Math.round(clamp(q.got / q.all, 0, 1) * 100)}%` : '' : q.all ? `${MB(Math.min(q.got, q.all))} / ${MB(q.all)} MB` : q.got ? MB(q.got) + ' MB' : ''); };
   const draw = dt => { const w = S.on && !S.going && !S.leaving; if (wait.hidden === w) wait.hidden = !w; if (w) report();
-    askFor = !S.on && m.goal.dist <= NEAR * 1.02 && m.cur.dist < NEAR * 1.15 ? hot([m.cur.x, m.cur.z]) : null; ask.hidden = !askFor; if (askFor) { put(askName, tr`走进${nameOf(askFor)}`); put(askHow, input.touch ? '继续张开就进去，点这里也行' : '继续滚就进去，点这里也行'); ask.style.bottom = foot() + 'px'; ask.style.setProperty('--x', -m.view.off + 'px'); ask.style.setProperty('--p', clamp(push / PUSH, 0, 1)); }
+    askFor = !S.on && m.goal.dist <= NEAR * 1.02 && m.cur.dist < NEAR * 1.15 ? hot([m.cur.x, m.cur.z]) : null; ask.hidden = !askFor; if (askFor) { put(askName, tr`进入${nameOf(askFor)}内部`); put(askHow, input.touch ? '继续张开就进去，点这里也行' : '继续滚就进去，点这里也行'); ask.style.bottom = foot() + 'px'; ask.style.setProperty('--x', -m.view.off + 'px'); ask.style.setProperty('--p', clamp(push / PUSH, 0, 1)); }
     const inside = S.on && S.s > .45; body.classList.toggle('inside', inside); back.hidden = !inside || !!S.leaving; corner.hidden = back.hidden;
     if (!S.going || S.s <= 0) return false; const p = S.p;
     govern(dt); lv.size(m.vw.w, m.vw.h, m.gl.getPixelRatio() * pace.scale); const s = S.s, show = smooth(.0, .2, s), sky = S.walk ? 1 : smooth(.32, .5, s), open = smooth(.24, .5, s);

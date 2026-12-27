@@ -30,5 +30,5 @@ export function credit(data, name, lm, t, url) {
   const own = /自己建的模型/.test(t.note || '');
   return el('div', 'made', by.length ? el('p', 'by', by.map(c => el('span', '', tr`${DID[c.did]}：`, who(data.people[c.who])))) : '',
     el('p', 'invite', own ? '改好它，收下以后这里会写上你的名字。' : '可以优化、修补这座模型，收下以后这里会写上你的名字。'),
-    link('up', `${BASE}swap/?lm=${lm}`, '上传模型', icon('arrow-right')), link('up', `${BASE}swap/?lm=${lm}#own`, '下载模型'), el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple')))));
+    link('up', `${BASE}swap/?lm=${lm}`, '上传模型'), link('up', `${BASE}swap/?lm=${lm}#own`, '下载模型'), el('details', 'help', el('summary', '', '使用AI来帮助完善这座模型'), el('div', '', btn('', '', () => copy(ask(name, lm, t, url), '已复制，粘贴给你用的 AI'), '复制给 AI 的说明', icon('link-simple')), btn('', '复制 QQ 群号', () => copy(GROUP, '群号已复制'), 'QQ 群', icon('link-simple')))));
 }

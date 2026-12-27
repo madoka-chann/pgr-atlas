@@ -26,12 +26,12 @@ const Q = { add: db.prepare('INSERT INTO votes(t,place,who,net,at,why) VALUES(?,
 const MODES = ['open', 'hold', 'off']; let mode = Q.conf.get('mode')?.v || 'open';
 
 // 能标的地点从网站上的数据里取，一小时看一次；取不到就用上次存下的
-let known = new Map(); const NAMES = ['earth', 'other', 'boards', 'route', 'stops'];
-const learn = d => { const next = new Map(); for (const [id, e] of places(d)) if (!LOCKED.has(id)) next.set(id, e.data.name); if (next.size < 50) throw Error('地点少得不对劲'); known = next; };
+let known = new Map(), homes = new Set(); const NAMES = ['earth', 'other', 'boards', 'route', 'stops'];
+const learn = d => { const next = new Map(), at = new Set(); for (const [id, e] of places(d)) if (!LOCKED.has(id)) { next.set(id, e.data.name); if (e.at) at.add(id); } if (next.size < 50) throw Error('地点少得不对劲'); known = next; homes = at; };
 async function refresh() { const keep = path.join(STATE, 'places.json'); try { const d = Object.fromEntries(await Promise.all(NAMES.map(async n => { if (!/^https?:/.test(DATA)) return [n, JSON.parse(fs.readFileSync(path.join(DATA, n + '.json'), 'utf8'))]; const r = await fetch(DATA + n + '.json', { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw Error(`${n}.json 回了 ${r.status}`); return [n, await r.json()]; }))); learn(d); fs.writeFileSync(keep + '.tmp', JSON.stringify(d)); fs.renameSync(keep + '.tmp', keep); } catch (e) { console.error('地点没取到：' + e.message); if (!known.size && fs.existsSync(keep)) learn(JSON.parse(fs.readFileSync(keep, 'utf8'))); } }
 await refresh(); if (!known.size) { console.error('没有地点名单，开不了'); process.exit(1); }
 
-let boxes = new Map(); const boxOf = id => { let b = boxes.get(id); if (!b) boxes.set(id, b = new Box(R)); return b; };
+let boxes = new Map(); const boxOf = id => { let b = boxes.get(id); if (!b) boxes.set(id, b = new Box(R, homes.has(id))); return b; };
 const replay = () => { boxes = new Map(); for (const v of Q.all.iterate()) boxOf(v.place).put({ ...v, at: JSON.parse(v.at) }); };
 replay();
 

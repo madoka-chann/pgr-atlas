@@ -5,12 +5,13 @@ import { near, apart } from '../src/map/marks-text.mjs';
 export const RULES = {
   sameNet: 3,                 // 同一个网络在一处最多计几票
   stand: 3, standNets: 2,     // 领先的那处有这么多票、来自这么多个网络，原来有位置的才换过去；原来没位置的，一票网页就立过去
-  rush: 20, rushIn: 36e5, freeze: 1728e5, // 一处在一小时内新来这么多人，领先的退回到涌来以前，两天内不换
+  rush: 20, rushIn: 36e5, freeze: 1728e5, // 一处在一小时内新来这么多人，领先的退回到涌来以前，两天内不换。原来没位置、涌来以前也没人标的不冻：没有什么可退回去的，冻住就等于大家标了却看不到
 };
 
 // 一个地点的票箱。票按先后一张张放进来，同样的票放两遍结果一样，所以作废几张以后重放就是新的结果
 export class Box {
-  constructor(R = RULES) { this.R = R; this.cands = new Map(); this.votes = new Map(); this.nets = new Map(); this.came = []; this.led = [{ t: -Infinity, id: null }]; this.frozen = 0; }
+  // home：这个地点原来就有位置
+  constructor(R = RULES, home = false) { this.R = R; this.home = home; this.cands = new Map(); this.votes = new Map(); this.nets = new Map(); this.came = []; this.led = [{ t: -Infinity, id: null }]; this.frozen = 0; }
   put(v) {
     this.lead(v.t); const had = this.votes.get(v.who); let to = null;
     if (v.at === 'keep') to = 'keep';
@@ -20,7 +21,7 @@ export class Box {
     this.lead(v.t); return to;
   }
   // 一小时里来了多少人。反复撤了又投的只算一个，同一个网络里多出来的本来就不计票，也不算，免得一个人就能把一处冻住
-  crowd(v, g) { this.came = this.came.filter(x => v.t - x.t < this.R.rushIn && x.who !== v.who); if (this.came.filter(x => x.g === g).length < this.R.sameNet) this.came.push({ who: v.who, g, t: v.t }); if (this.came.length < this.R.rush) return; if (v.t >= this.frozen) this.led.push({ t: v.t, id: this.led.findLast(l => l.t < this.came[0].t).id }); this.frozen = v.t + this.R.freeze; }
+  crowd(v, g) { this.came = this.came.filter(x => v.t - x.t < this.R.rushIn && x.who !== v.who); if (this.came.filter(x => x.g === g).length < this.R.sameNet) this.came.push({ who: v.who, g, t: v.t }); if (this.came.length < this.R.rush) return; if (v.t >= this.frozen) { const was = this.led.findLast(l => l.t < this.came[0].t).id; if (was === null && !this.home) return; this.led.push({ t: v.t, id: was }); } this.frozen = v.t + this.R.freeze; }
   // 数票。同一个网络只计最早来的几票
   tally() { const per = new Map(), by = new Map(), out = { total: 0, keep: 0, by, counted: new Set() }; for (const [who, x] of [...this.votes].sort((a, b) => a[1].t - b[1].t)) { const n = per.get(x.g) || 0; if (n >= this.R.sameNet) continue; per.set(x.g, n + 1); out.total++; out.counted.add(who); if (x.to === 'keep') { out.keep++; continue; } const c = by.get(x.to) || { n: 0, nets: new Set(), why: [] }; c.n++; c.nets.add(x.g); if (x.why && c.why.length < 3 && !c.why.includes(x.why)) c.why.push(x.why); by.set(x.to, c); } return out; }
   // 领先的是哪一处。平票时不换，免得来回跳；“原来那样就好”和它一样多或更多，就没有领先的。冻住的时候不换，除非那一处已经没有了
