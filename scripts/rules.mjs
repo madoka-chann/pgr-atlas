@@ -55,7 +55,7 @@ const KIND = 'city base facility port region sea ship building natural ruin moun
 export function shape({ earth, other, people, days = [] }) {
   const bad = [], no = (v, t) => { if (!v) bad.push(t); }, one = (v, list, t) => no(list.includes(v), `${t}写的是 ${JSON.stringify(v)}，只能是 ${list.join('、')}`);
   for (const p of [...earth, ...other]) { no(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id), `地点编号 ${p.id} 只用小写英文、数字和短横线`); if (p.kind != null || earth.includes(p)) one(p.kind, KIND, `地点 ${p.id} 的 kind `); no(p.desc, `地点 ${p.id} 没写 desc`); if (p.cite) no(p.cite.node && p.cite.quote, `地点 ${p.id} 的 cite 要写 node 和 quote（那一行的原句）`); if (p.match) one(p.match, MATCH, `地点 ${p.id} 的 match `); }
-  for (const p of earth) { one(p.sure, SURE, `地点 ${p.id} 的 sure `); no((p.sure === 'unknown') === (p.lat == null) || p.id === 'hervoya-station' /* 现在写的是 stated 却没有位置，等人核对 */, `地点 ${p.id}：正文没写在哪，lat、lon 写 null、sure 写 unknown；写了大概的才给位置`); no((p.lat == null) === (p.lon == null), `地点 ${p.id} 的 lat、lon 要么都写要么都是 null`); no(p.first, `地点 ${p.id} 没写 first，剧透收不起来`); no(p.cite, `地点 ${p.id} 没写 cite（正文出处）`); }
+  for (const p of earth) { one(p.sure, SURE, `地点 ${p.id} 的 sure `); no((p.sure === 'unknown') === (p.lat == null), `地点 ${p.id}：正文没写在哪，lat、lon 写 null、sure 写 unknown；写了大概的才给位置`); no((p.lat == null) === (p.lon == null), `地点 ${p.id} 的 lat、lon 要么都写要么都是 null`); no(p.first, `地点 ${p.id} 没写 first，剧透收不起来`); no(p.cite, `地点 ${p.id} 没写 cite（正文出处）`); }
   for (const p of other) one(p.map, ['orbit', 'moon', 'beyond', 'region'], `地点 ${p.id} 的 map `);
   for (const l of people.links) one(l.kind, LINK, `关系 ${l.a}–${l.b} 的 kind `);
   for (const d of days) no(d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= 31, `日子“${d.title}”的月日不对`);
