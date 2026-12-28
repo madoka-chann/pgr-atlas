@@ -9,6 +9,8 @@ import { look, LANGS } from './english.mjs';
 import { PAGES, HIDE, BRAND } from './search.mjs';
 import { WALKS } from '../src/walks-list.mjs';
 import { wrongs } from './updates.mjs';
+import { rules, unsaid } from './rules.mjs';
+import { commit } from './check-pr.mjs';
 const root = path.resolve(import.meta.dirname, '..'), bad = [], ok = (v, t) => { if (!v) bad.push(t); }, J = n => JSON.parse(fs.readFileSync(path.join(root, 'public/data', n + '.json'), 'utf8'));
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
 
@@ -18,11 +20,12 @@ const PICS = new Set(['public/geo/field.webp', 'public/geo/field2.webp', 'public
 for (const f of files) { if (MODEL.test(f) || MAPS.test(f)) ok(fs.statSync(path.join(root, f)).size < 95e6, `单个文件超过 95 MB，GitHub 不收：${f}`);
   else if (/\.(png|jpe?g|gif|webp|bmp|psd)$/i.test(f)) ok(PICS.has(f) || /^public\/(faces|covers)\/[\w-]+\.webp$/.test(f) || /^public\/looks\/((night|sand|paper)-[a-z]+|in-[a-z0-9-]+)\.webp$/.test(f) || /^public\/stops\/(paper|night|sand)\/[\w-]+\.webp$/.test(f) || /^public\/scenes\/[0-9a-f]{10}\.webp$/.test(f) || f.startsWith('docs/img/'), `图片要先登记来源：${f}`);
   else if (/\.(ttf|otf|woff2?|mp3|ogg|wav|mp4|webm|bin|gz|zip|7z|rar|bundle|ab)$/i.test(f)) ok(BINS.has(f), `这类文件不能进仓库：${f}`);
-  ok(!/\.(lvl|avif|tar)$/i.test(f), `整关模型不进仓库，见 docs/关卡.md：${f}`);
+  ok(!/\.(lvl|avif|tar)$/i.test(f), `整关模型不进仓库：${f}`);
   if (/^(local|private)\//.test(f)) bad.push(`local 和 private 只放在本机，模型要公开请放 public/lm：${f}`);
   if (/\.(mjs|jsx|js|json|md|html|css|yml|gltf|mtl)$/.test(f)) { const s = fs.readFileSync(path.join(root, f), 'utf8'); ok(!/[A-Z]:[\\/](Users|0-Project|Game|pgr)/i.test(s), `写了自己电脑上的路径：${f}`); ok(!/-----BEGIN [A-Z ]*PRIVATE KEY|\bgh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|\bsk-[A-Za-z0-9_-]{32,}/.test(s), `像是密钥：${f}`); } }
 
-// 二、数据互相对得上
+// 二、数据互相对得上。sure：stated 正文写明、inferred 按正文推出来、region 只知道大致方位、unknown 没写。first、from 是读到哪一章才能看到，拿不准就往后挪，免得剧透。
+// 算出来的不要手改：count、read、icons、dust、light、looks、where 这几份 json，art.webp，public/geo、faces、covers、stops、looks。stops 和 looks 用 test-browser.mjs 的 --stops、--looks 重拍。
 const story = J('story'), earth = J('earth'), other = J('other'), people = J('people'), route = J('route'), days = J('days'), boards = J('boards'), nodes = new Set(story.nodes.map(n => n.id)), eras = new Set(story.eras.map(e => e.id)), places = new Set([...earth, ...other].map(p => p.id)), who = new Set(people.people.map(p => p.id)), groups = new Set(people.groups.map(g => g.id));
 const once = (a, t) => { const s = new Set(); for (const x of a) { ok(!s.has(x.id), `${t}编号重复：${x.id}`); s.add(x.id); } }; once(story.nodes, '章节'); once(story.events, '事件'); once([...earth, ...other], '地点'); once(people.people, '人物');
 for (const e of story.events) { ok(eras.has(e.era), `事件 ${e.id} 的年代不存在`); for (const n of [...e.now, ...e.from]) ok(nodes.has(n), `事件 ${e.id} 指向没有的章节 ${n}`); ok(e.now.length + e.from.length, `事件 ${e.id} 没写出自哪一章`); for (const p of e.places) ok(places.has(p), `事件 ${e.id} 指向没有的地点 ${p}`); }
@@ -48,12 +51,18 @@ bad.push(...credits(J('credits'), new Map([...earth, ...Object.values(boards).fl
 // 首页轮换的几处：名字、地图都要和地点数据一致，有关卡，有图
 { const L = J('levels'), on = [...earth.filter(p => p.lat != null).map(p => [p, 'map']), ...Object.entries(boards).flatMap(([k, b]) => b.places.map(p => [p, k]))]; for (const [id, name, map] of WALKS) { const hit = on.find(([p, k]) => k === map && (p.id === id || (p.views || []).some(v => v.id === id))), p = hit?.[0], v = p && p.id !== id && p.views.find(v => v.id === id), q = p && [...earth, ...other].find(q => q.id === (p.of || p.id)); ok(p && L[(v || p).lm], `首页轮换的 ${id} 不在 ${map} 图上，或者没有关卡`); if (!q) continue; ok(q.name === name, `首页轮换的 ${id} 名字该是 ${q.name}`); ok(fs.existsSync(path.join(root, `public/looks/in-${id}.webp`)), `首页轮换的 ${id} 没有图`); } }
 
-{ const { LEVEL } = await import('../src/shared/keys.mjs'), doc = fs.readFileSync(path.join(root, 'docs/关卡.md'), 'utf8'), codes = LEVEL.pc.flatMap(k => k.codes || []); for (const k of [...LEVEL.pc, ...LEVEL.touch]) ok(doc.includes(`| ${k.key} | ${k.text} |`), `docs/关卡.md 的操作表和 keys.mjs 对不上：${k.key}`); ok(new Set(codes).size === codes.length, 'keys.mjs 里有一个键管了两件事'); }
+{ const { LEVEL } = await import('../src/shared/keys.mjs'), codes = LEVEL.pc.flatMap(k => k.codes || []); ok(new Set(codes).size === codes.length, 'keys.mjs 里有一个键管了两件事'); }
 
 bad.push(...wrongs(J('updates')));
 
+// 写法上的约定：样式、颜色、翻译、数据字段、文档链接
+bad.push(...rules(root, files));
+
+// 还没推的提交，说明也查。GitHub 上不查这一项：在网页上直接改文件的人写不对也能提，那边只看 PR 的标题
+if (!process.env.CI) { let log = ''; try { log = execFileSync('git', ['log', '--format=%h%x00%B%x01', 'origin/main..HEAD'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { /* 没有 origin/main 就不查 */ } bad.push(...unsaid(log, commit)); }
+
 // 别的语言：写错了算没通过。还没翻的只提醒，网页上先显示中文，不耽误加内容
-for (const g in LANGS) { const EN = look(g); bad.push(...EN.bad); const n = o => Object.values(o).reduce((s, x) => s + x.size, 0); if (n(EN.lack) || n(EN.spare)) console.log(`${LANGS[g].name}版：缺 ${n(EN.lack)} 条译文，有 ${n(EN.spare)} 条的原文已经改掉了。用 npm run english -- --lang=${g} 看是哪些，补法见 docs/多语言.md`); }
+for (const g in LANGS) { const EN = look(g); bad.push(...EN.bad); const n = o => Object.values(o).reduce((s, x) => s + x.size, 0); if (n(EN.lack) || n(EN.spare)) console.log(`${LANGS[g].name}版：缺 ${n(EN.lack)} 条译文，有 ${n(EN.spare)} 条的原文已经改掉了。用 npm run english -- --lang=${g} 看是哪些`); }
 
 // 三、能构建，网页引用的文件都在
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-map-')), 'dist'); try { await make({ base: '/x/', out }); for (const e of ENTRIES) ok(fs.existsSync(path.join(out, e.replace(/\.(mjs|jsx)$/, '.bundle.js'))), `没做出 ${e}`);

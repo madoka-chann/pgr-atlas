@@ -1,4 +1,4 @@
-// 查 public/data/credits.json 写得对不对，check.mjs 会用。怎么填见 docs/数据格式.md。
+// 查 public/data/credits.json 写得对不对，check.mjs 会用。
 // used 是地图上在用的模型：编号 → 地点（或“另外几处”里的一处）那条数据。
 export function credits({ people = {}, models = {}, todo = [] }, used) {
   const bad = [], ok = (v, t) => { if (!v) bad.push(t); }, own = p => /自己建的模型/.test(p.note || ''), wait = new Set(todo), seen = new Set();

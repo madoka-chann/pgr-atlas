@@ -1,6 +1,7 @@
 // node server/deploy-votes.mjs [动作]   把已经提交的计票程序发到服务器换上。票不动。
 // 动作：look 看现在怎么样；hold 不收新票；off 全部停掉，网页变回没有投票的样子；open 恢复；stop 把程序关掉；start 再开。
 //      back <时间> 作废这个时间以后的票；net <网络代号> 作废一个网络的票；undo <编号> 反悔；hush <编号> 删一句原因。代号和编号 look 里有。
+// 能标的地点名单一起发上去，所以加了新地点要重新部署一次。对外的路径照 nginx.votes.conf 加在反向代理里，只做一次。
 // 服务器地址用 ~/.ssh/config 里的名字，默认 pgr-server，换别的写环境变量 PGR_DEPLOY_HOST。
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';

@@ -1,11 +1,12 @@
-// node scripts/english.mjs [--lang=en|ja|ko|tw|all] [--fill] [--prune] [--strict]   查别的语言缺哪些译文，不写 --lang 只查英文。怎么补见 docs/多语言.md
+// node scripts/english.mjs [--lang=en|ja|ko|tw|all] [--fill] [--prune] [--strict]   查别的语言缺哪些译文，不写 --lang 只查英文。
+// 加一种语言：这里的 LANGS，src/shared/lang.mjs 的 TAGS、NAMES，src/shared/look.js，几处 (en|ja|ko|tw)，scripts/search.mjs 的 BRAND、TAG、PAGES、NOJS，scripts/build.mjs 的 FACES，再加一张 docs/ 里的译名表。
 // 不带参数：列出缺的、多出来的。--fill 把缺的原文写进对应的词表，译文留空等着填；--prune 删掉原文已经不在了的；--strict 有缺的就算没通过。
 import fs from 'node:fs';
 import path from 'node:path';
 import { transformSync } from 'esbuild';
 const root = path.resolve(import.meta.dirname, '..'), HAN = /[\u3400-\u9fff]/, ZH = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/ /* 连中文标点一起算 */, CURLY = /[\u2018\u2019\u201c\u201d\u3000-\u303f\uff00-\uffef]/, at = (...p) => path.join(root, ...p), text = f => fs.readFileSync(f, 'utf8');
 // 每种语言：中文叫什么、网页的 lang、译名表。文件夹名就是网址里的那一段
-export const LANGS = { en: { name: '英文', tag: 'en' }, ja: { name: '日文', tag: 'ja' }, ko: { name: '韩文', tag: 'ko' }, tw: { name: '繁中', tag: 'zh-TW' } };
+export const LANGS = { en: { name: '英文', tag: 'en', how: '指挥官没写明性别，用 they；{0:month} 把数字写成月份名，{0|step|steps} 是单复数' }, ja: { name: '日文', tag: 'ja', how: '说明用常体，按钮和提示用敬体；指挥官避开代词' }, ko: { name: '韩文', tag: 'ko', how: '说明用 -다，提示用 -요；指挥官避开代词' }, tw: { name: '繁中', tag: 'zh-TW', how: '用台湾的说法，例如影片、螢幕、搜尋' } };
 const dir = g => at('public/data', g), TABLE = g => `docs/${LANGS[g].name}译名.md`;
 // 译文里不该有的字。英文、韩文里不能有汉字；日文、繁中里不能有那种语言的编码里没有的字，多半是漏改的简体
 const inside = enc => { const d = new TextDecoder(enc), s = new Set('—…「」『』〈〉《》・～〜※★☆♪○●←→↑↓–×÷·•㎡吖'); for (let a = 0x81; a < 0xff; a++) for (let b = 0x40; b < 0xff; b++) for (const c of d.decode(Uint8Array.of(a, b))) if (c !== '\ufffd') s.add(c); return s; }, SETS = {}, known = (g, s) => { const S = SETS[g] ||= inside(g === 'ja' ? 'shift_jis' : 'big5'); return [...s].filter(c => HAN.test(c) && !S.has(c)); };
@@ -71,5 +72,6 @@ if (process.argv[1] === import.meta.filename) { const on = k => process.argv.inc
   if (on('prune')) for (const [f, s] of Object.entries(spare)) { const W = word(f, g); for (const k of s) delete W[k]; save(f, W, g); console.log(`${f}.json 删掉 ${s.size} 条`); }
   for (const [f, s] of Object.entries(lack)) { n += s.size; if (on('fill') && f !== 'names') { const W = word(f, g); for (const k of s) W[k] ??= ''; save(f, W, g); console.log(`${f}.json 添了 ${s.size} 条，译文还空着`); } else { console.log(`${f === 'names' ? TABLE(g) : f + '.json'} 缺 ${s.size} 条：`); for (const k of [...s].slice(0, on('all') ? 1e9 : 20)) console.log('  ' + k.replaceAll('\n', '⏎').slice(0, 100)); } }
   if (!on('prune')) for (const [f, s] of Object.entries(spare)) { console.log(`${f}.json 里有 ${s.size} 条的原文已经不在了，可以用 --prune 删掉：`); for (const k of [...s].slice(0, 10)) console.log('  ' + k.slice(0, 100)); }
+  if (n) console.log(`译法：游戏里有官方叫法的照用，译名表写“官方”，查不到的写“非官方”；中文说“推测”“没写明”的，译文也要说；按钮尽量短。${LANGS[g].how}`);
   for (const b of bad) console.error('✗ ' + b); if (bad.length || on('strict') && n) fail = true; if (!n) console.log(`${LANGS[g].name}没有缺的译文`); }
   if (fail) process.exit(1); }

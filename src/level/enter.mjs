@@ -4,7 +4,7 @@
 //   s = 0  还在地图上
 //   0→PEEK 等下载时慢慢推近，画的还是地图；0→.25 沙盘原地换成同一块关卡；.25→.6 关卡铺开、天空出来，地图退出画面；.6→1 降到人的高度
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用
-// levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
+// levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围；v 内容的短校验，换了内容就变，deep 能下到多低，plate 脚下补的一块地 [x0, x1, z0, z1, 高度]，gaps 见 solid.mjs。坐标是米，x 已经翻成右手系。落地点的来历见 scripts/levels.mjs。
 import * as T from 'three';
 import { createElement } from 'react';
 import { mount } from '../shared/ui.jsx';

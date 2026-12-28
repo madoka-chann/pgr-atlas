@@ -1,7 +1,7 @@
 // node scripts/build.mjs [--base=/pgr-story-map/] [--out=dist] [--local] [--site=https://…] [--votes=https://…] [--chat=/map-chat] [--upload=/map-upload/]
 // 把 src 和 public 做成一个可以直接放到静态托管上的文件夹。模型放在 public/lm，会一起发布；--local 再叠上 local/ 里还没提交的模型。
 // --votes 是联网标注的计票程序的地址，--chat 是聊天室的地址，不写就没有这个功能。--upload 是收模型的程序的地址，不写就用原来那个。
-// 每个网页每种语言做一份：中文在原来的地址，别的在 en/、ja/、ko/、tw/ 下面，脚本、数据和图片共用。见 docs/多语言.md。
+// 每个网页每种语言做一份：中文在原来的地址，别的在 en/、ja/、ko/、tw/ 下面，脚本、数据和图片共用。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

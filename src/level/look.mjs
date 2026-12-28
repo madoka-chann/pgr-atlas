@@ -1,5 +1,8 @@
 // 每一关的光、雾、调色。底子是关卡自带的场景设置，走进区域（客户端的 XVolume）再往那一区的数上靠。
-//   数据是 public/data/looks.json，由 level-walk/tools/look.py 从客户端读出来，字段见 docs/关卡.md。
+//   数据是 public/data/looks.json，由 level-walk/tools/look.py 从客户端读出来；没写的关用关卡文件自带的数。
+//   l、s 主光的颜色（已是线性）和方向；k 调色表强度，没写是 .5；t 换一张调色表；c 换反射球；g 光影图没有 sRGB 标记，不用再转；_c、_t 用到的反射球和调色表，图要先推到关卡仓库；
+//   z 区域：b 盒子，d 过渡多少米，w 权重，o 走进去以后换掉的数。
+//   没核实的：区域按镜头还是按人物算、反射球什么时候换，是照 Unity 官方做法推断的。
 import * as T from 'three';
 const DATA = (typeof BASE === 'undefined' ? '/' : BASE) + 'data/', LUT = { bw2: ['yilWsWRLMOK', 1024, 32, 0, 1, 1, 'x', 1628] };
 const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, W1 = [1, 1, 1, 1], clamp = v => Math.min(1, Math.max(0, v));

@@ -37,7 +37,7 @@ const side = (v, a, b) => `${v < 0 ? b : a} ${Math.abs(v).toFixed(2)}°`;
 export const degrees = (la, lo, gap = ' ') => side(la, '北纬', '南纬') + gap + side(lo, '东经', '西经');
 export const where = (at, gap = ' ') => MAPS[on(at)][0] + gap + (at[2] ? `横 ${at[0]}${gap}纵 ${at[1]}` : degrees(at[0], at[1], gap));
 
-// 贴到群里的文字。第一行说有几处，每处一行，最后一行是链接。改格式要连 parse 和 docs/代码结构.md 一起改。
+// 贴到群里的文字。第一行说有几处，每处一行，最后一行是链接。改格式要连 parse 一起改。
 export const HEAD = '【战双剧情地图 位置标注】', spot = at => `${where(at)}（${at[0]},${at[1]}）`;
 export const text = (rows, url) => [`${HEAD}共 ${rows.length} 处`, ...rows.map(r => `${r.name}｜编号 ${r.id}｜原位置 ${r.old ? spot(r.old) : '没有'}｜新位置 ${spot(r.at)}`), '链接：' + url].join('\n');
 // 读回一行。空格、全角半角在聊天软件里常被改掉，先抹平再认。返回：null 不是标注；{ head: 几处 } 开头那行；{ id, at }；{ bad: 哪里没看懂 }

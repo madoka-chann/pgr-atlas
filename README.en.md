@@ -156,7 +156,7 @@ Phones get their own layouts, upright and sideways:
 
 Found a mistake, a wrong translation or a place in the wrong spot? [Tell us][issues-new] in any language, or say it in the [Discord server][discord-group]. You can also message the author on [Discord][discord].
 
-The [contributing guide](CONTRIBUTING.md) and the other docs are in Chinese.
+The docs are in Chinese.
 
 ## Run it on your computer
 
