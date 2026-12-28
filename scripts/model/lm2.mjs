@@ -1,11 +1,12 @@
 // node lm2.mjs <输入目录> <输出目录> [id…]
 // 把旧的 .lm + .webp + .n.webp 转成两档：
-//   <id>.lm2   精细版几何：点、层号、遮蔽、光影逐字节不变，贴图坐标改成 16 位整数；meshopt 压缩（编码版本 1）
+//   <id>.lm2   精细版几何：层号、遮蔽、光影逐字节不变，点只挪开贴在一起的面（apart.mjs），贴图坐标改成 16 位整数；meshopt 压缩（编码版本 1）
 //   <id>.far   远处用的小模型：几千个面 + 32 格小贴图 + 影子轮廓，一个文件装完
 //   index.json 每座的大小、误差和内容指纹；网页按它决定什么时候换精细版
 // 贴图 webp 不改，只在输入输出目录不同时复制一份。
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {createRequire} from 'node:module';import {pathToFileURL,fileURLToPath} from 'node:url';
 import {readLm,packVerts,weld,reorder,UVK} from './lmfile.mjs';
+import {apart} from './apart.mjs';
 const req=createRequire(import.meta.url),{MeshoptEncoder:ME,MeshoptDecoder:MD,MeshoptSimplifier:MS}=await import(pathToFileURL(req.resolve('meshoptimizer')).href),sharp=req('sharp');await Promise.all([ME.ready,MD.ready,MS.ready]);
 const FAR={tris:+process.env.FAR_TRIS||3000,err:.025,cell:32,ncell:16};
 const box=(d,W,x,y,c,to)=>{const k=c/to;if(k%1)throw Error(`贴图格 ${c} 不能整除成 ${to}`);const o=Buffer.alloc(to*to*4);for(let Y=0;Y<to;Y++)for(let X=0;X<to;X++)for(let e=0;e<4;e++){let v=0;for(let a=0;a<k;a++)for(let b=0;b<k;b++)v+=d[((y+Y*k+a)*W+x+X*k+b)*4+e];o[(Y*to+X)*4+e]=Math.round(v/k/k)}return o};
@@ -18,7 +19,9 @@ const foot=(pos,k,ix)=>{const n=64,at=v=>(v*k/2.7+.5)*n;let a=new Float32Array(n
 const coarse=(verts,ix)=>{const o=verts.slice(),s=new Int16Array(o.buffer),u=new Uint16Array(o.buffer),r=(v,k,m)=>Math.min(m,Math.round(v/k)*k);for(let i=0;i<o.length/16;i++){for(let a=0;a<3;a++)s[i*8+a]=r(s[i*8+a],16,32752);u[i*8+3]=(u[i*8+3]&0xff00)|r(u[i*8+3]&255,8,248);for(let a=4;a<6;a++)u[i*8+a]=r(u[i*8+a],256,65280);for(let a=12;a<16;a++)o[i*16+a]=r(o[i*16+a],4,252)}const w=weld(o,ix),J=[];for(let k=0;k<w.ix.length;k+=3){const[a,b,c]=w.ix.subarray(k,k+3);if(a!==b&&b!==c&&a!==c)J.push(a,b,c)}return{verts:w.verts,ix:Uint32Array.from(J)}};
 const file=(head,parts)=>{let o=0;const body=[];head.parts={};for(const[k,b]of Object.entries(parts)){head.parts[k]=[o,b.length];const p=(4-b.length%4)%4;body.push(b,Buffer.alloc(p));o+=b.length+p}const j=Buffer.from(JSON.stringify(head)),q=Buffer.alloc((4-j.length%4)%4,32),h=Buffer.alloc(8);h.write('LM2 ',0,'latin1');h.writeUInt32LE(j.length+q.length,4);return Buffer.concat([h,j,q,...body])};
 const S=[['p',0,8],['c',8,4],['l',12,4]]; // 位置+层号+遮蔽、贴图坐标、光影
-const geo=(verts,ix,lit)=>{const a=reorder(ME,verts,ix),z=a.n<65536?2:4,I=z===2?new Uint8Array(Uint16Array.from(a.ix).buffer):new Uint8Array(a.ix.buffer),parts={};for(const[k,at,w]of S){if(k==='l'&&!lit)continue;const b=new Uint8Array(a.n*w);for(let i=0;i<a.n;i++)b.set(a.verts.subarray(i*16+at,i*16+at+w),i*w);const v=ME.encodeGltfBuffer(b,a.n,w,'ATTRIBUTES',1),o=new Uint8Array(b.length);MD.decodeGltfBuffer(o,a.n,w,v,'ATTRIBUTES');if(Buffer.compare(o,b))throw Error('解出来和原来不一样');parts[k]=Buffer.from(v)}
+// 贴在一起的两层分开一点
+const split=(verts,ix)=>{const n=verts.length/16,s=new Int16Array(verts.buffer,verts.byteOffset,n*8),P=new Int16Array(n*4);for(let i=0;i<n;i++)for(let a=0;a<3;a++)P[i*4+a]=s[i*8+a];apart(P,ix);for(let i=0;i<n;i++)for(let a=0;a<3;a++)s[i*8+a]=P[i*4+a]};
+const geo=(verts,ix,lit)=>{split(verts,ix);const a=reorder(ME,verts,ix),z=a.n<65536?2:4,I=z===2?new Uint8Array(Uint16Array.from(a.ix).buffer):new Uint8Array(a.ix.buffer),parts={};for(const[k,at,w]of S){if(k==='l'&&!lit)continue;const b=new Uint8Array(a.n*w);for(let i=0;i<a.n;i++)b.set(a.verts.subarray(i*16+at,i*16+at+w),i*w);const v=ME.encodeGltfBuffer(b,a.n,w,'ATTRIBUTES',1),o=new Uint8Array(b.length);MD.decodeGltfBuffer(o,a.n,w,v,'ATTRIBUTES');if(Buffer.compare(o,b))throw Error('解出来和原来不一样');parts[k]=Buffer.from(v)}
  parts.x=Buffer.from(ME.encodeGltfBuffer(I,a.ix.length,z,'TRIANGLES',1));return{n:a.n,i:a.ix.length,wide:z===4,parts,size:Object.values(parts).reduce((a,b)=>a+b.length,0)}};
 export function shrink(m,verts,ix,want=FAR.tris,maxErr=FAR.err){const n=verts.length/16,s=new Int16Array(verts.buffer,verts.byteOffset),u=new Uint16Array(verts.buffer,verts.byteOffset),K=m.h.scale/32767,P=new Float32Array(n*3),A=new Float32Array(n*7),layer=i=>(u[i*8+3]>>8)&63;
  for(let i=0;i<n;i++){for(let a=0;a<3;a++)P[i*3+a]=s[i*8+a]*K;const k=UVK[u[i*8+3]>>14]/65535;A[i*7]=u[i*8+4]*k;A[i*7+1]=u[i*8+5]*k;A[i*7+2]=(u[i*8+3]&255)/255;for(let a=0;a<4;a++)A[i*7+3+a]=verts[i*16+12+a]/255}

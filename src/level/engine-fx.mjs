@@ -1,5 +1,6 @@
 // 特效和角色的原版着色器要引擎给的全局量。fxGlobals(L) 的 L 是关卡头；step(关卡, 镜头) 每帧调用一次，只有用到背景画面的关卡才会多画一遍。
 import * as T from 'three';
+import { deep, depthMap } from './deep.mjs';
 const val = value => ({ value }), W1 = [1, 1, 1, 1], lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, rgb = (c = W1, k = 1) => new T.Vector3(lin(c[0]) * k, lin(c[1]) * k, lin(c[2]) * k), dot = (...c) => { const t = new T.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
 export function fxGlobals(L) {
   const I = L.info || {}, C = n => val(rgb(I['XGlobalCharacter' + n])), sun = L.sun ? new T.Vector3(-L.sun[0], L.sun[1], L.sun[2]).normalize() : new T.Vector3(0, 1, 0);
@@ -20,10 +21,10 @@ export function step(L, cam) {
   let s = seen.get(L); if (!s) { const need = L.meshes.filter(m => /_GlobalOffScreenColorBuffer/.test(m.material.fragmentShader)); seen.set(L, s = { need }); }
   if (!s.need.length) return;
   const gl = L.gl, W = Math.max(2, L.post.w >> 1), H = Math.max(2, L.post.h >> 1);
-  if (!s.a) { s.a = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) }); L.U._GlobalOffScreenColorBuffer.value = s.a.texture; L.abort.signal.addEventListener('abort', () => { s.a.depthTexture.dispose(); s.a.dispose(); });
+  if (!s.a) { s.a = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthTexture: depthMap(W, H, L.deep) }); L.U._GlobalOffScreenColorBuffer.value = s.a.texture; L.abort.signal.addEventListener('abort', () => { s.a.depthTexture.dispose(); s.a.dispose(); });
     // 这些材质有的排在不透明队列里，画到它时深度还不全，所以用这一遍的深度
     for (const m of s.need) m.material.uniforms._XGlobalDepthTex = val(s.a.depthTexture); }
   if (s.a.width !== W || s.a.height !== H) s.a.setSize(W, H);
   const hid = L.meshes.filter(m => m.visible && (m.userData.ps || m.material.transparent || s.need.includes(m))), cc = gl.getClearColor(new T.Color()), ca = gl.getClearAlpha(), ac = gl.autoClear; hid.forEach(m => m.visible = false);
-  gl.autoClear = false; gl.setClearColor(0, 0); gl.setRenderTarget(s.a); gl.clear(); gl.render(L.scene, cam); hid.forEach(m => m.visible = true); gl.setRenderTarget(null); gl.autoClear = ac; gl.setClearColor(cc, ca);
+  gl.autoClear = false; gl.setClearColor(0, 0); gl.setRenderTarget(s.a); deep(gl, L.deep, cam, () => { gl.clear(); gl.render(L.scene, cam); }); hid.forEach(m => m.visible = true); gl.setRenderTarget(null); gl.autoClear = ac; gl.setClearColor(cc, ca);
 }

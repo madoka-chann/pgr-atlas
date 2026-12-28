@@ -2,6 +2,7 @@
 // 名字和客户端一致；方向、坐标都是 Unity 左手系（x 取反）。
 // 天空根物体上的组件叫 XSkyAtmosphere，参数是关卡里的 SkyParams；下面几个常数从组件名对应的公式推出来，和存好的太阳位置、画面都对过。
 import * as T from 'three';
+import { FAREST } from '../deep.mjs';
 import { STARS } from '../stars.mjs';
 const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, rad = Math.PI / 180, val = value => ({ value }), four = () => Array.from({ length: 4 }, () => new T.Vector4(0, 0, 0, 0)), cols = (m, o) => o.forEach((v, i) => v.fromArray(m.elements, i * 4));
 const C = (S, k, d = 1) => { const c = S?.[k] || [d, d, d, 1]; return val(new T.Vector4(lin(c[0]), lin(c[1]), lin(c[2]), c[3])); }, mat = a => a ? new T.Matrix4().fromArray(a) : null, flip = new T.Matrix4().makeScale(-1, 1, 1);
@@ -20,7 +21,7 @@ export function skyGlobals(L) { const S = L.skyP || {}, n = (k, d) => S[k] ?? d,
 //   要比 1 小一点：单精度在 1 附近一格就有 1e-7，留得太少会四舍五入到 1 外面，转视角时月亮整块被切掉；
 // · 镜头走出天空球半径的六成以后，天空跟着镜头平移，从高空降下来也不会跑到球外面。
 const FAR = .999998;
-export const skyView = () => { const s = { vp: four(), v: four(), p: four(), eye: new T.Vector3() }; return Object.defineProperty({ hlslcc_mtx4x4unity_MatrixVP: val(s.vp), hlslcc_mtx4x4unity_MatrixV: val(s.v), hlslcc_mtx4x4glstate_matrix_projection: val(s.p), _WorldSpaceCameraPos: val(s.eye) }, 's', { value: s }); };
+export const skyView = () => { const s = { vp: four(), v: four(), p: four(), eye: new T.Vector3() }; return Object.defineProperty({ hlslcc_mtx4x4unity_MatrixVP: val(s.vp), hlslcc_mtx4x4unity_MatrixV: val(s.v), hlslcc_mtx4x4glstate_matrix_projection: val(s.p), _WorldSpaceCameraPos: val(s.eye), uRz: val(new T.Vector2(FAREST, 0)) }, 's', { value: s }); };
 const A = new T.Matrix4(), B = new T.Matrix4(), E = new T.Vector3(), Q = new T.Vector3(), D = new T.Matrix4(), M4 = new T.Matrix4(), AX = new T.Vector3();
 // level：Level；cam：这一遍要用的镜头。倒影那一遍也要用倒影镜头叫一次，画完再用原来的镜头叫回来
 export function skyStep(level, cam) { const S = level.L?.skyP, s = level.skyU.s, r = level.U.hlslcc_mtx4x4_XSkyCubemapRotMat.value, t = level.time; E.setFromMatrixPosition(cam.matrixWorld); let sx = 0, sy = 0, sz = 0;

@@ -38,7 +38,7 @@ for (const d of days) ok(nodes.has(d.node), `日子“${d.title}”指向没有�
 const words = J('words'), art = J('art'), pic = new Set(files.map(f => f.replace(/^public\//, ''))); for (const [n, f] of Object.entries(story.faces)) ok(pic.has(f), `${n} 的头像文件不在：${f}`); for (const n of story.nodes) ok(!n.cover || pic.has(n.cover), `${n.name} 的封面文件不在：${n.cover}`);
 for (const w of words) ok(nodes.has(w.node) && w.text && w.who, `台词“${(w.text || '').slice(0, 12)}”没写出自哪一章或谁说的`); for (const k in art.items) ok(places.has(k), `剧情画面指向没有的地点 ${k}`);
 
-{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p.lm, ...(p.views || []).map(v => v.lm)]).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); }
+{ const has = new Set(files.filter(f => f.startsWith('public/lm/')).map(f => f.slice(10))), use = new Set([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p.lm, ...(p.views || []).map(v => v.lm)]).filter(Boolean)); if (has.size) for (const u of use) for (const x of ['.lm2', '.far', '.webp']) ok(has.has(u + x), `缺少模型文件：public/lm/${u}${x}`); if (has.size) ok(has.has('apart.bin'), '缺少 public/lm/apart.bin，运行 node scripts/model/apart.mjs'); }
 
 bad.push(...credits(J('credits'), new Map([...earth, ...Object.values(boards).flatMap(b => b.places)].flatMap(p => [p, ...(p.views || [])]).filter(p => p.lm).map(p => [p.lm, p]))));
 

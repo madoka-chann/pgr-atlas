@@ -21,7 +21,7 @@ const SHARP = `uniform sampler2D a; uniform vec2 px; uniform float k;
 void main(){ vec3 c = texture(a, u).rgb, n = texture(a, u + vec2(0, px.y)).rgb, s = texture(a, u - vec2(0, px.y)).rgb, e = texture(a, u + vec2(px.x, 0)).rgb, w = texture(a, u - vec2(px.x, 0)).rgb, lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
  vec3 A = -k * sqrt(clamp(min(lo, 1. - hi) / max(hi, 1e-4), 0., 1.)); o = vec4((c + (n + s + e + w) * A) / (1. + 4. * A), 1.); }`;
 export class Taa {
-  constructor(mat) { this.mix = mat(TEXT, { a: null, h: null, d: null, V: new T.Matrix4(), px: new T.Vector2(), lp: new T.Vector2(), jit: new T.Vector2(), k: 1 }); this.sharp = mat(SHARP, { a: null, px: new T.Vector2(), k: .16 }); this.j = new T.Vector2(); this.now = new T.Matrix4(); this.was = new T.Matrix4(); this.inv = new T.Matrix4(); this.keep = new T.Matrix4(); this.keepInv = new T.Matrix4(); this.n = this.still = 0; }
+  constructor(mat, deep) { this.mix = mat(deep ? TEXT.replace('texture(d, p * lp).r', '1. - texture(d, p * lp).r') : TEXT, { a: null, h: null, d: null, V: new T.Matrix4(), px: new T.Vector2(), lp: new T.Vector2(), jit: new T.Vector2(), k: 1 }); this.sharp = mat(SHARP, { a: null, px: new T.Vector2(), k: .16 }); this.j = new T.Vector2(); this.now = new T.Matrix4(); this.was = new T.Matrix4(); this.inv = new T.Matrix4(); this.keep = new T.Matrix4(); this.keepInv = new T.Matrix4(); this.n = this.still = 0; }
   // 换了大小、刚开始、中断过：从头叠
   size(w, h) { if (this.w === w && this.h === h) return; this.free(); this.w = w; this.h = h; }
   reset() { this.n = this.still = 0; }

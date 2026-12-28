@@ -19,6 +19,10 @@ export function strike(g, k, o, d) {
     const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue; const t = (vx * qx + vy * qy + vz * qz) / det; if (t > 0 && t < best) best = t; }
   return best * s;
 }
+// 贴在一起的两层面分开一点，免得抢着闪；怎么算出来的见 scripts/model/apart.mjs。下不来、浏览器解不开、点数对不上（模型换过）就不挪，照样能看
+let gaps; const spread = async (root, id, g) => { try { const b = await (gaps ??= read(root + 'apart.bin').then(r => r.arrayBuffer()).catch(() => { gaps = null; })), n = b && new DataView(b).getUint32(0, true), at = b && (b.at ??= JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))), P = g.getAttribute('aP').array, o = at?.[id]; if (!o || o[2] * 4 !== P.length) return;
+  const z = new Uint8Array(await new Response(new Blob([new Uint8Array(b, 4 + n + o[0], o[1])]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); let i = 0, p = 0; const get = () => { let v = 0, s = 0, c; do { c = z[i++]; v |= (c & 127) << s; s += 7; } while (c > 127); return v; };
+  while (i < z.length) { const k = get(), d = get(), a = k % 3; p += (k - a) / 3; P[p * 4 + a] += d & 1 ? -(d >> 1) : d >> 1; } } catch (e) { console.warn('贴着的面没分开', id, e.message); } };
 export const bitmap = blob => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 // 贴图格子切成数组贴图。每做几毫秒就让一次路，免得转镜头时卡一下。
 export async function cells(img, cell, from, n) {
@@ -36,7 +40,7 @@ export function streamer({ gl, root, small, make, put, eye, view }) {
   const SHARP = 150, BUDGET = (small ? 96 : 320) * 1048576, AT_ONCE = small ? 1 : 3, live = new Set(), busy = new Map(), fail = new Map(), cam = new T.PerspectiveCamera(), fr = new T.Frustum(), ball = new T.Sphere(), mat4 = new T.Matrix4();
   const seen = []; let list = [], calls = [], off = false;
   const build = async (p, far, signal) => { const base = root + p.lm, [{ h, g, part }, a, b] = await Promise.all([read(base + (far ? '.far' : '.lm2'), signal).then(r => r.arrayBuffer()).then(parse), ...far ? [] : [read(base + '.webp', signal).then(r => r.blob()).then(bitmap), p.far.h.lit && read(base + '.n.webp', signal).then(r => r.blob()).then(bitmap)]]);
-    const img = far ? await bitmap(new Blob([part('t')])) : a, nim = h.lit && (far ? await bitmap(new Blob([part('b')])) : b), size = far ? h.cell : small ? 128 : h.cell, ns = far ? h.ncell : 128;
+    if (!far) await spread(root, p.lm, g); const img = far ? await bitmap(new Blob([part('t')])) : a, nim = h.lit && (far ? await bitmap(new Blob([part('b')])) : b), size = far ? h.cell : small ? 128 : h.cell, ns = far ? h.ncell : 128;
     const tex = await cells(img, size, h.cell, h.layers), nrm = nim && await cells(nim, ns, h.ncell, h.layers), bytes = (h.layers * (size * size + (nim ? ns * ns : 0)) * 4 * 4 / 3) + h.n * 16 + h.i * (h.wide ? 4 : 2); return { h, g, mat: await make(h, tex, nrm, p, g), tex, nrm, bytes, foot: far && part('f') }; };
   const drop = m => { m.g.dispose(); m.mat.dispose(); m.tex.dispose(); m.nrm?.dispose(); };
   const swap = (p, m) => { p.mesh.geometry = m.g; p.mesh.material = m.mat; };
