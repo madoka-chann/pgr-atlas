@@ -18,6 +18,7 @@ const root = path.resolve(import.meta.dirname, '..'); let bad = 0, n = 0; const 
   b = new Box(); for (let i = 0; i < 40; i++) go(b, i, [40 + i % 5 * .2, 100], i * 1e3); ok(top(b, H) && b.view(H)[2][0][1] === 40 && b.view(H)[4], '原来没位置、没人标过的，一分钟来四十个人标同一处：照样立起来，不冻');
   b = new Box(RULES, true); for (let i = 0; i < 40; i++) go(b, i, A, i * 1e3); ok(top(b, H) === null && is(top(b, 3 * D), A), '原来有位置的，一下子涌来四十个人：两天内原来那座不动');
   b = new Box(); for (let i = 0; i < 40; i++) go(b, i, [i * 4 - 78, i * 8 - 160], i * 1e3); ok(is(top(b, H), [-78, -160]) && b.view(H)[2].length === 40 && !b.view(H)[4], '四十个人标四十处：先标的那处领先，不跳来跳去'); { const seen = new Set(); b = new Box(); for (let i = 0; i < 40; i++) { go(b, i, i % 2 ? A : B, i * 1e3); seen.add(String(top(b, i * 1e3))); } ok(seen.size === 1, '两处轮流各来二十票，一路平票：一次也没换'); }
+  b = new Box(); for (let i = 0; i < 40; i++) b.put({ id: ++id, t: i, who: 'y' + i, net: 'y' + i, at: A, why: '原因' + i }); { const w = Object.values(b.view(50)[5])[0]; ok(w.length === RULES.whys && w.length > 3 && w[0] === '原因0' && w[9] === '原因9', '一处很多人都写了原因：先写的在前，不止给三条'); }
   b = new Box(); go(b, 1, [30, 40, 'moon'], 0); go(b, 2, [35, 44, 'moon'], 0); go(b, 3, [30, 40], 0); ok(b.view(0)[2].length === 2, '月面和地面分开算'); }
 
 // 二、服务
