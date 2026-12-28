@@ -10,7 +10,7 @@ export const LANGS = { en: { name: '英文', tag: 'en', how: '指挥官没写明
 const dir = g => at('public/data', g), TABLE = g => `docs/${LANGS[g].name}译名.md`;
 // 译文里不该有的字。英文、韩文里不能有汉字；日文、繁中里不能有那种语言的编码里没有的字，多半是漏改的简体
 const inside = enc => { const d = new TextDecoder(enc), s = new Set('—…「」『』〈〉《》・～〜※★☆♪○●←→↑↓–×÷·•㎡吖'); for (let a = 0x81; a < 0xff; a++) for (let b = 0x40; b < 0xff; b++) for (const c of d.decode(Uint8Array.of(a, b))) if (c !== '\ufffd') s.add(c); return s; }, SETS = {}, known = (g, s) => { const S = SETS[g] ||= inside(g === 'ja' ? 'shift_jis' : 'big5'); return [...s].filter(c => HAN.test(c) && !S.has(c)); };
-export const wrong = (g, s) => { s = s.replace(/@\S+/g, ''); if (g === 'en' || g === 'ko') return HAN.test(s) ? '还有中文' : CURLY.test(s) ? '有中文标点或弯引号，换成直引号' : ''; const c = known(g, s); return c.length ? `有这种语言不用的字 ${c.join('')}` : /[\u2018\u2019\u201c\u201d]/.test(s) ? '有弯引号，换成「」' : ''; };
+export const wrong = (g, s) => { s = s.replace(/@\S+/g, ''); if (g === 'ja') s = s.replaceAll('吞噬', ''); /* 日服的间章名就是这么写的 */ if (g === 'en' || g === 'ko') return HAN.test(s) ? '还有中文' : CURLY.test(s) ? '有中文标点或弯引号，换成直引号' : ''; const c = known(g, s); return c.length ? `有这种语言不用的字 ${c.join('')}` : /[\u2018\u2019\u201c\u201d]/.test(s) ? '有弯引号，换成「」' : ''; };
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 
 // 一、译名表。每行：| 中文 | 译名 | 官方 或 非官方 | 出处 |
