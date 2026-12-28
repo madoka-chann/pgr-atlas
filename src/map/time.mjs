@@ -1,7 +1,10 @@
 // 拖时间：底下一条横着的时间，一拨人一条线，走到一处的线并到一起。拖到哪，地图上几拨人就一起走到那时候在的地方。
 //   网址是 #follow-章~第几站t。打开就自动往后放；一碰时间条就停下，归人拖。镜头只在打开时把整章放进画面，之后不动，地图随便拖、缩放。
 //   一件事占一格，不按真的日子排，原作多半没写日子。人在下一件事快到时才动身，所以线和人是同时动的。
-import { el, btn, icon, face, small, tall, tr } from '../shared/shell.mjs';
+import { createElement } from 'react';
+import { mount } from '../shared/ui.jsx';
+import { Cap, TimeBar } from './route.jsx';
+import { el, face, small, tall, tr } from '../shared/shell.mjs';
 import { clamp } from './engine.mjs';
 import { stage, soft, mix } from './stage.mjs';
 import { plates } from './nick.mjs';
@@ -11,7 +14,8 @@ const STAY = 4.4, HEAD = 42, TAIL = 26, CELLS = 240; // 自动放时一件事停
 export function timeline({ m, line, ui }) {
   const box = document.body.appendChild(el('section', '')), Z = stage({ m, line }); box.id = 'time'; box.hidden = true; box.setAttribute('aria-label', tr('拖时间'));
   // G 是每拨人；E 是所有的站，按剧情先后；t 是讲到第几件事，可以是小数
-  let G = [], E = [], N = 0, on = false, t = 0, told = -1, playing = false, drag = false, all = [], men = [], tags = [], cap, bar, cv, pp, W = 0, H = 0, R = 0, k = 1, rows = [], pics = [], since = 0, aside = 0, nick = null;
+  let G = [], E = [], N = 0, on = false, t = 0, told = -1, playing = false, drag = false, all = [], men = [], tags = [], cv, W = 0, H = 0, R = 0, k = 1, rows = [], pics = [], since = 0, aside = 0, nick = null;
+  const cap = el('div', 'cap'), bar = el('div', 'bar sheet'), capPage = mount(cap), barPage = mount(bar); cap.setAttribute('aria-live', 'polite');
   const now = () => E[clamp(Math.floor(t + .12), 0, N - 1)];
   // 讲到 t 时这拨人走到第几步，还没出场是 -1。到下一站前的一会儿才动身
   const step = (g, t) => { const S = g.stops; if (t < S[0].r) return -1; let n = 0; while (S[n + 1] && S[n + 1].r <= t) n++; const next = S[n + 1]; if (!next) return n; const a = Math.max(S[n].r + .45, next.r - 1.3); return t <= a ? n : n + soft((t - a) / (next.r - a)); };
@@ -29,8 +33,11 @@ export function timeline({ m, line, ui }) {
     const h = xOf(Math.min(t, N - 1)); x.strokeStyle = x.fillStyle = ink; x.lineWidth = 2; x.beginPath(); x.moveTo(h, 3); x.lineTo(h, H - 3); x.stroke(); x.beginPath(); x.roundRect(h - 6, 1, 12, small ? 7 : 11, 3); x.fill(); };
 
   // 讲到哪一件：字幕、朗读用的说明、网址一起换。拖着的时候网址先不改，松手再改（有的浏览器嫌改得太勤会报错）
-  const tell = () => { const e = now(); if (told === e.r) return; told = e.r; cap.style.setProperty('--c', e.g.c); cap.replaceChildren(el('p', '', el('i', 'dot'), ui.spot(e.q, all[e.j], e.name), ui.note(all[e.j]), el('span', '', e.g.who)), el('p', 'text', e.say)); cv.setAttribute('aria-valuenow', e.r + 1); cv.setAttribute('aria-valuetext', `${tr(e.g.who)} ${tr(e.name)}`); const o = tags.find(o => o.p === e.p); if (o.name !== e.name) { o.e.textContent = tr(o.name = e.name); o.w = o.h = 0; } if (!drag) ui.at(); };
-  const lit = () => { pp.replaceChildren(icon(playing ? 'pause' : 'play')); pp.title = tr(playing ? '暂停' : '自动播放'); pp.setAttribute('aria-label', pp.title); }, pause = () => { if (on && playing) { playing = false; lit(); } }, play = () => { if (t >= N - 1) t = 0; playing = true; lit(); }, seek = r => { pause(); t = clamp(r, 0, N - 1); tell(); };
+  const tell = () => { const e = now(); if (told === e.r) return; told = e.r; cap.style.setProperty('--c', e.g.c); capPage.draw(createElement(Cap, { key: e.r, name: e.name, run: ui.spot(e.q, all[e.j], e.name), note: ui.note(all[e.j]), who: e.g.who, text: e.say })); cv.setAttribute('aria-valuenow', e.r + 1); cv.setAttribute('aria-valuetext', `${tr(e.g.who)} ${tr(e.name)}`); const o = tags.find(o => o.p === e.p); if (o.name !== e.name) { o.e.textContent = tr(o.name = e.name); o.w = o.h = 0; } if (!drag) ui.at(); };
+  const lit = () => barPage.draw(createElement(TimeBar, { playing, toggle: () => playing ? pause() : play(), count: N, ...hands })), pause = () => { if (on && playing) { playing = false; lit(); } }, play = () => { if (t >= N - 1) t = 0; playing = true; lit(); }, seek = r => { pause(); t = clamp(r, 0, N - 1); tell(); };
+  // 手在时间条上：按着拖，或者用方向键
+  const reach = e => seek((e.clientX - cv.getBoundingClientRect().left - HEAD) / (W - HEAD - TAIL) * (N - 1)), drop = () => { if (!drag) return; drag = false; ui.at(); };
+  const hands = { onPointerDown(e) { cv.setPointerCapture(e.pointerId); drag = true; reach(e); }, onPointerMove(e) { if (drag) reach(e); }, onPointerUp: drop, onPointerCancel: drop, onKeyDown(e) { const r = { ArrowLeft: now().r - 1, ArrowRight: now().r + 1, Home: 0, End: N - 1 }[e.key]; if (r == null || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); seek(r); } };
   const room = () => on ? Math.max(0, innerHeight - cap.getBoundingClientRect().top) : 0;
   // 大小跟着屏幕走，转屏、改窗口时重排。电脑上开着左边的面板时，时间条窄一点
   const side = () => document.body.classList.contains('panelled') ? 340 : 0, size = () => { const hand = small || tall; aside = side(); R = small ? 15 : 21; H = G.length * R + (small ? 14 : 24); W = Math.min(780, innerWidth - (hand ? 72 : 430 + aside)); k = Math.min(2, devicePixelRatio || 1); Object.assign(cv.style, { width: W + 'px', height: H + 'px' }); cv.width = W * k; cv.height = H * k; box.style.setProperty('--strip', Math.max(46, H) + 'px'); Z.fresh(); weave(); };
@@ -42,9 +49,7 @@ export function timeline({ m, line, ui }) {
     tap(p) { if (now().p === p) return false; /* 已经在这里了，再点就开它的卡片 */ const e = E.find(e => e.p === p && e.r > t + .1) || E.find(e => e.p === p); if (e) seek(e.r); return !!e; },
     // n 从第几站开始（1 是头一站）；hold 是先停着不放
     start(gs, list, seq, n = 1, hold = false) { this.stop(); all = list; ({ groups: G, events: E } = Z.load(gs, all, seq, ui.faces)); N = E.length; t = clamp(n - 1, 0, N - 1); told = -1; playing = !hold;
-      men = G.map(g => { const e = el('div', 'man', face(g.pic || g.who, ui.faces[g.pic])); e.title = tr(g.who); e.style.setProperty('--c', g.c); return e; }); pics = G.map(g => g.pic && Object.assign(new Image(), { src: ui.faces[g.pic] })); cap = el('div', 'cap'); cap.setAttribute('aria-live', 'polite'); cv = el('canvas'); pp = btn('play', '自动播放', () => playing ? pause() : play()); bar = el('div', 'bar sheet', pp, cv); box.replaceChildren(...men, cap, bar); nick = plates(box, gs, ui.faces, G.map(g => g.c)); lit();
-      cv.tabIndex = 0; for (const [a, v] of [['role', 'slider'], ['aria-label', tr('拖时间')], ['aria-valuemin', 1], ['aria-valuemax', N]]) cv.setAttribute(a, v); const at = e => seek((e.clientX - cv.getBoundingClientRect().left - HEAD) / (W - HEAD - TAIL) * (N - 1));
-      cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = true; at(e); }; cv.onpointermove = e => { if (drag) at(e); }; cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; drag = false; ui.at(); }; cv.onkeydown = e => { const r = { ArrowLeft: now().r - 1, ArrowRight: now().r + 1, Home: 0, End: N - 1 }[e.key]; if (r == null || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); seek(r); };
+      men = G.map(g => { const e = el('div', 'man', face(g.pic || g.who, ui.faces[g.pic])); e.title = tr(g.who); e.style.setProperty('--c', g.c); return e; }); pics = G.map(g => g.pic && Object.assign(new Image(), { src: ui.faces[g.pic] })); box.replaceChildren(...men, cap, bar); nick = plates(box, gs, ui.faces, G.map(g => g.c)); lit(); cv = bar.querySelector('canvas');
       on = true; box.hidden = false; document.body.classList.add('walking', 'timing'); m.far = tall ? 4300 : 0; name(); size(); tell(); ui.moved(); Z.see(Z.places(E), 520, room(), small ? 28 : 0); },
     stop() { if (!on) return; on = playing = drag = false; box.hidden = true; box.replaceChildren(); tags = []; document.body.classList.remove('walking', 'timing'); m.far = 0; },
     // 左边的面板开了、关了

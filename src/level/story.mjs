@@ -2,7 +2,10 @@
 //   内容由地图给（map.mjs 的 tales）：只有读到了的章节，和地图卡片同一份资料。立在哪里见 spots.mjs。
 //   只用网页元素叠在画面上，不进三维场景，所以不影响画面，对手机也轻。
 import { Vector3, Quaternion } from 'three';
-import { el, read } from '../shared/shell.mjs';
+import { createElement } from 'react';
+import { mount } from '../shared/ui.jsx';
+import { el } from '../shared/shell.mjs';
+import { Tale } from './panel.jsx';
 import { SHAPE } from './view.mjs';
 import { spots } from './spots.mjs';
 const NEAR = 2.6, AWAY = 4.2, NAME = 12, UP = 1.35, READ = 'pgr-level-tales', OFF = 'pgr-level-tales-off'; // 多近展开；多远收起；多近才写标题；离地多高
@@ -10,7 +13,7 @@ const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { 
 export function story({ ui, onopen }) {
   const layer = el('div', 'dv-marks'), card = el('aside', 'dv-tale'), done = new Set(load(READ) || []), p = new Vector3(), d = new Vector3(), q = new Quaternion(); card.setAttribute('role', 'status'); card.hidden = layer.hidden = true; ui.prepend(layer); ui.append(card);
   let items = [], find = null, marks = [], now = null, turn = 0, off = !!load(OFF);
-  const fill = m => { const t = m.t, link = t.node ? read('dv-read', t.node, el('span', '', '去读这一章的剧情'), el('kbd', '', 'R')) : ''; card.replaceChildren(el('small', '', t.eye), el('b', '', t.title), ...t.text ? [el('p', '', t.text)] : [], ...(t.lines || []).map(([who, say]) => el('p', '', el('i', '', who), say)), link); };
+  const page = mount(card), fill = m => page.draw(createElement(Tale, { key: m.t.id, t: m.t }));
   const open = m => { if (now === m) return; now?.e.classList.remove('dv-now'); now = m; if (m) { m.e.classList.add('dv-now', 'dv-done'); if (!done.has(m.t.id)) { done.add(m.t.id); save(READ, [...done]); } fill(m); onopen(); } card.hidden = !m; };
   const plant = () => { marks = find.list.slice(0, items.length).map((at, i) => { const t = items[i], e = el('div', 'dv-mark' + (done.has(t.id) ? ' dv-done' : ''), el('span', '', t.title)); e.insertAdjacentHTML('afterbegin', SHAPE); e.hidden = true; layer.append(e); return { t, e, at: new Vector3(at.x, at.y + UP, at.z), seen: false }; }); };
   const S = { get marks() { return marks; }, get now() { return now?.t || null; }, get ready() { return !!find?.done; }, get off() { return off; },

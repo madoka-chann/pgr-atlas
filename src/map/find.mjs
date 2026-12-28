@@ -1,4 +1,4 @@
-// 搜索怎么算“对得上”。panels.mjs 的搜索面板用，scripts/test-find.mjs 单独测。
+// 搜索怎么算“对得上”。panels.jsx 的搜索面板用，scripts/test-find.mjs 单独测。
 // 打几个词就要几个词都有，不论先后；空格和标点不算。中文按字找，英文和数字从词头、数头找起，免得搜 Lee 出来一堆 asleep，搜 09 出来 109。
 import { away, tr } from '../shared/lang.mjs';
 const MARKS = /[\s·・.,:;!?'"“”‘’()（）《》「」，。、：；！？\-—~]+/g, LATIN = /^[a-z0-9]/;

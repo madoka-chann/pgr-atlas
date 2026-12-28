@@ -15,7 +15,7 @@
 | 模型（收下就署名） | 改好现在的，或者给还没有模型的地点建一座 | 改：在地图上点开那座，卡片上有“上传模型”，见[模型](docs/模型.md#改现在的一座)。新建：见[做一座地标](docs/做一座地标.md) | 会用 Blender，或者会用 AI；从关卡里切要跟着教程敲几行命令 |
 | 插画 | 自己画的图标、首页图 | 先在 issue 里贴草图 | 绘画 |
 | 手机 | 竖屏排版；在真手机上试触屏和流畅度 | `src/map/map.css`、`src/docs/docs.css` | CSS，或者只要有手机 |
-| 无障碍 | 键盘操作、读屏、对比度 | `src/shared/`、`src/map/panels.mjs` | 前端 |
+| 无障碍 | 键盘操作、读屏、对比度 | `src/shared/`、`src/map/panels.jsx` | 前端 |
 | 翻译 | 校对英文、日文、韩文、繁体中文；[译名表](docs/多语言.md)里标着“非官方”的，知道官方叫法就换上 | `public/data/` 下的 `en`、`ja`、`ko`、`tw`，见[多语言](docs/多语言.md)。想加别的语言，先开 issue 说一声 | 那种语言 |
 | 试用反馈 | 哪里卡、哪里看不懂、哪里打不开 | [提 issue](https://github.com/madoka-chann/pgr-atlas/issues/new/choose) | 不用会代码 |
 

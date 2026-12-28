@@ -1,4 +1,4 @@
-/* 右下角的聊天，配 chat.mjs 和 chat-box.mjs。颜色和尺寸用 shell.css 的变量；每一页放在哪里都写在这里。 */
+/* 右下角的聊天，配 chat.mjs 和 chat-box.jsx。颜色和尺寸用 shell.css 的变量；每一页放在哪里都写在这里。 */
 #chat{--right:22px;--low:22px;position:fixed;right:var(--right);bottom:var(--low);z-index:4;transition:right .35s ease;pointer-events:none}#chat>*{pointer-events:auto}#chat.on{z-index:6}
 .chat-open{position:relative;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;font-size:var(--i4);background:var(--s-bg);color:var(--s-ink);border:var(--edge)}.chat-open:hover,.on>.chat-open{background:var(--sel);color:var(--sel-ink)}
 .chat-open .dot{position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--north);box-shadow:0 0 0 2px var(--s-bg)}
