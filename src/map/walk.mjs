@@ -13,6 +13,7 @@ import { mount } from '../shared/ui.jsx';
 import { WalkBar, Words, Rejoin } from './route.jsx';
 import { COLORS } from './trail.mjs';
 import { clamp } from './engine.mjs';
+import { wide as vast } from './marks-text.mjs';
 const mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t), glide = t => { const r = .22, v = 1 / (1 - r); return t < r ? v * t * t / 2 / r : t > 1 - r ? 1 - v * (1 - t) ** 2 / 2 / r : v * (t - r / 2); };
 const FAR = 2600, WALK = [3, 6], ACT = .6; // 镜头最远退到哪；一段路走几秒；落下来、跳一下用几秒
 
@@ -33,7 +34,7 @@ export function walk({ m, line, ui }) {
   const seen = p => { const [x, y, z] = xy(p), e = edge(); return z < 1 && x > e.l && x < e.r && y > e.t && y < e.b; };
   // 把几处一起放进画面，不比 least 更近。over 是最远也装不下时差几倍
   const frame = (ps, least, most = FAR) => { const f = k => { const v = ps.map(p => p[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = f('x'), [z0, z1] = f('z'), e = edge(), w = Math.max(160, e.r - e.l), h = Math.max(120, e.b - e.t), far = Math.max(x1 - x0, z1 - z0), pol = far > 900 ? .55 : .75, need = Math.max(least, (x1 - x0) * innerHeight / (.689 * w), (z1 - z0) * innerHeight / (.689 * h)) * 1.1; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: Math.min(most, need), pol, az: 0, up: 0, over: need / most }; };
-  const base = p => /region|sea/.test(p.kind) ? 560 : Math.max(380, (p.r || 13) * 10), one = ps => ps.length > 1 ? frame(ps, 380) : { x: ps[0].x, z: ps[0].z, dist: base(ps[0]), pol: .8, az: 0, up: 0 };
+  const base = p => vast(p) ? 560 : Math.max(380, (p.r || 13) * 10), one = ps => ps.length > 1 ? frame(ps, 380) : { x: ps[0].x, z: ps[0].z, dist: base(ps[0]), pol: .8, az: 0, up: 0 };
   const whole = () => { const ps = list.flatMap(spots); if (!ps.length) return null; const c = frame(ps, 520, m.far); return tall && c.over <= 1 ? { ...c, dist: Math.min(m.far, c.dist * 1.15) } : c; /* 竖屏窄，靠下的地方近大远小，会挤出边 */ };
   // 这一站走的是哪段路：从哪到哪。没挪地方、有一头不在图上就是 null
   const legOf = s => { const a = s.k > 0 && main(of(s.i, s.k - 1)), b = main(s); return a && b && a !== b ? [a, b] : null; };
