@@ -240,7 +240,7 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .dv-fitbar { position: absolute; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 8px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 14px; background: rgb(8 10 18 / .66); color: #fff; font-size: var(--t3); line-height: 1.4; text-align: center; pointer-events: auto; } #dive .dv-fitbar[hidden] { display: none; }
 #dive .dv-fitbar div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; } #dive .dv-fitbar button { min-width: 48px; min-height: 44px; padding: 0 14px; display: grid; place-items: center; color: #fff; background: rgb(255 255 255 / .14); font-size: var(--t3); } #dive .dv-fitbar button svg { font-size: var(--i3); } #dive .dv-fitbar button:disabled { opacity: .35; } #dive .dv-fitbar .dv-fitok { background: #fff; color: #0a0b0d; text-shadow: none; }
 /* 画质：底部一条，上面的画面露着 */
-#dive.dv-tune > :not(.dv-tunebar, .veil) { visibility: hidden; }
+#dive.dv-tune > :not(.dv-tunebar, .veil) { visibility: hidden; } #dive.dv-tune .corner .gear { visibility: visible; }
 #dive .dv-tunebar { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(780px, calc(100vw - 36px)); box-sizing: border-box; padding: 12px 16px; color: var(--s-ink); font-size: var(--t3); line-height: 1.4; pointer-events: auto; animation: dv-up .2s var(--ease); }
 @keyframes dv-up { from { opacity: 0; transform: translate(-50%, 10px); } }
 #dive .dv-top { display: flex; align-items: center; gap: 10px; } #dive .dv-tunebar .x { position: static; flex: none; width: 44px; height: 44px; margin-right: -8px; }
@@ -272,9 +272,15 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .corner .lock[aria-pressed=true] { color: var(--acc); }
 #dive .corner { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
 #dive .corner button { min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--i3); background: none; color: #fff; }
-#dive .corner .info { padding: 0 16px 0 12px; font-size: var(--t4); }
-#dive .corner .info svg { font-size: var(--i3); }
-#dive .corner .info[aria-expanded=true] { background: var(--s-bg); color: var(--s-ink); }
+#dive .corner :is(.info, .gear) { padding: 0 16px 0 12px; font-size: var(--t4); }
+#dive .corner :is(.info, .gear) svg { font-size: var(--i3); }
+#dive .corner :is(.info, .gear)[aria-expanded=true] { background: var(--s-bg); color: var(--s-ink); }
+/* 竖着拿手机放不下五个：“设置”只留图标，按钮挨着放 */
+@media (max-width: 600px) and (orientation: portrait) { #dive .corner { gap: 0; } #dive .corner .gear { padding: 0; gap: 0; font-size: 0; } #dive .corner .info { padding: 0 8px; } }
+/* 更窄，或者那种语言的字长：“操作”也只留图标，最后是“回地图” */
+@media (max-width: 410px) and (orientation: portrait) { :root:not(:lang(zh)) #dive .corner .info { padding: 0; gap: 0; font-size: 0; } }
+@media (max-width: 374px) and (orientation: portrait) { :root:not(:lang(zh)) #dive .back { min-width: 44px; justify-content: center; padding: 0; gap: 0; font-size: 0; } :root:not(:lang(zh)) #dive .back svg { font-size: var(--i3); } }
+@media (max-width: 350px) and (orientation: portrait) { #dive .corner .info { padding: 0; gap: 0; font-size: 0; } }
 /* 操作说明：点右上角“操作”或按 H 打开 */
 #dive .keys { position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(max(18px, env(safe-area-inset-top)) + 52px); width: min(340px, calc(100vw - 36px)); max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; box-sizing: border-box; padding: 16px 20px 20px; color: var(--s-ink); pointer-events: auto; animation: come .2s both; }
 #dive .keys h2 { font: 400 var(--t7)/1.25 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; margin: 0 40px 10px 0; }

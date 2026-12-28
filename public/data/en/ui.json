@@ -919,5 +919,9 @@
 "关掉画质": "Close graphics",
 "这里没有会照出倒影的地方": "Nothing here reflects",
 "要先把抗锯齿设成多帧": "Set Edges to Multi-frame first",
-"{0} 帧": "{0} fps"
+"{0} 帧": "{0} fps",
+"画质设置": "Graphics settings",
+"设置": "Settings",
+"右上角齿轮": "Gear, top right",
+"调画质": "Adjust graphics"
 }
