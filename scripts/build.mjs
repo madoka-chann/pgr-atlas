@@ -19,6 +19,13 @@ const FACES = { ja: { Mid: ['Hiragino Sans W4', 'HiraginoSans-W4', 'Yu Gothic Me
 const faces = (css, g) => css.replace(/(@font-face\{font-family:"PGR (Mid|Bold|Light)";src:)[^;]*/g, (_, a, w) => a + FACES[g][w].map(n => `local("${n}")`).join());
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export const ENTRIES = ['home.jsx', 'map/map.mjs', 'docs/docs.jsx', 'swap/swap.jsx'];
+// 一打开就要用的脚本和数据，写在网页开头让浏览器同时去下，不等前一个下完、跑起来才知道要下一个。这里漏写了只是慢一点，不会坏；多写了会白下
+const MAP = ['earth', 'other', 'art', 'route', 'story', 'boards', 'levels', 'stops', 'credits'], DATA = { '': ['story', 'route', 'days'], map: MAP, time: MAP, orbit: MAP, moon: MAP, worlds: MAP, lost: MAP, kin: ['story', 'people'], people: ['story', 'people', 'words', 'route'], stat: ['story', 'count'], words: ['story', 'words', 'people', 'route'], six: ['story', 'count', 'people'], table: ['story', 'people'], today: ['story', 'days'], swap: ['earth', 'boards', 'other'] };
+function early(out, base, { outputs }) {
+  const all = f => { const seen = new Set(), go = f => { for (const i of outputs[f].imports) if (i.kind === 'import-statement' && !seen.has(i.path)) { seen.add(i.path); go(i.path); } }; go(f); return [...seen]; };
+  for (const g of ['', ...Object.keys(TONGUES)]) for (const [p, data] of Object.entries(DATA)) { const f = path.join(out, g, p, 'index.html'), s = fs.readFileSync(f, 'utf8'), at = s.indexOf('<script type="module" src="'), js = /src="([^"]+)"/.exec(s.slice(at))[1].slice(base.length);
+    fs.writeFileSync(f, s.slice(0, at) /* 排在样式后面，先画出来的不受影响 */ + [js, ...all(js)].map(u => `<link rel="modulepreload" href="${base}${u}">`).join('') + [...g ? [g + '/names', g + '/ui'] : [], 'icons', 'read', ...data].map(n => `<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="${base}data/${n}.json">`).join('') + s.slice(at)); }
+}
 export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = READER, here = false, site = OLD, votes = '', chat = '', upload = READER + '/map-upload/' } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
@@ -35,7 +42,7 @@ export async function make({ base = '/', out = path.join(root, 'dist'), local = 
     fs.writeFileSync(to, s); }
   await build({ entryPoints: [path.join(src, 'level/worker.mjs')], outfile: path.join(out, 'level/worker.js'), ...opt });
   const ver = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'level/worker.js'))).digest('hex').slice(0, 8); // 换了内容网址就变，不会配上浏览器里旧的那份
-  await build({ entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), READER: JSON.stringify(reader), VOTES: JSON.stringify(votes), CHAT: JSON.stringify(chat), REPO_AT: JSON.stringify('https://github.com/' + REPO), UPLOAD: JSON.stringify(upload), HOME: JSON.stringify(site + base) } });
+  const { metafile } = await build({ metafile: true, absWorkingDir: out, entryPoints: ENTRIES.map(e => path.join(src, e)), outbase: src, outdir: out, entryNames: '[dir]/[name].bundle', chunkNames: 'chunk/[name]-[hash]', splitting: true, ...opt, define: { WORKER: JSON.stringify(base + 'level/worker.js?v=' + ver), LEVELS: JSON.stringify(here ? base + 'level/' : LEVELS), BASE: JSON.stringify(base), GAME: String(fs.existsSync(path.join(out, 'lm'))), READER: JSON.stringify(reader), VOTES: JSON.stringify(votes), CHAT: JSON.stringify(chat), REPO_AT: JSON.stringify('https://github.com/' + REPO), UPLOAD: JSON.stringify(upload), HOME: JSON.stringify(site + base) } }); early(out, base, metafile);
   fs.writeFileSync(path.join(out, '.nojekyll'), ''); return out;
 }
 if (process.argv[1] === import.meta.filename) { const arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
