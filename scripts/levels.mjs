@@ -7,6 +7,8 @@ if (process.argv[1] === import.meta.filename) {
   const L = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../public/data/levels.json'), 'utf8')); let list;
   for (let k = 0; ; k++) { try { const r = await fetch(LEVELS + 'list.json?t=' + Date.now()); if (!r.ok) throw Error(`${r.status} ${LEVELS}list.json`); list = await r.json(); break; } catch (e) { if (k >= 3) throw e; console.log('重试', e.message); await new Promise(r => setTimeout(r, 2000 * 3 ** k)); } }
   const lost = [...new Set(Object.values(L).filter(l => list.l[l.scene] !== l.v).map(l => `${l.scene}.${l.v}`))];
+  // 光的数据里另外用到的反射球和调色表也要在
+  const looks = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../public/data/looks.json'), 'utf8')); for (const id of [...Object.keys(looks._c), ...looks._t]) { const r = await fetch(`${LEVELS}t/${id}.avif`, { method: 'HEAD' }); if (!r.ok) lost.push(`t/${id}.avif`); }
   if (lost.length) { console.error(`关卡网站上还没有：${lost.join('、')}\n先把关卡文件推到 pgr-story-levels，等网址能下载了再合并这边`); process.exit(1); }
   console.log(`${new Set(Object.values(L).map(l => l.scene)).size} 关都在 ${LEVELS}`);
 }

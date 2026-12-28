@@ -2,14 +2,12 @@
 import * as T from 'three';
 const val = value => ({ value }), W1 = [1, 1, 1, 1], lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, rgb = (c = W1, k = 1) => new T.Vector3(lin(c[0]) * k, lin(c[1]) * k, lin(c[2]) * k), dot = (...c) => { const t = new T.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
 export function fxGlobals(L) {
-  const I = L.info || {}, C = n => val(rgb(I['XGlobalCharacter' + n])), F = I.FogLinear || { LinearFogColor: [0, 0, 0, 0], LinearFogStart: 0, LinearFogEnd: 1e6 }, d = F.LinearFogEnd - F.LinearFogStart, w = Math.abs(d) < 1e-4 ? 1e-4 : d, sun = L.sun ? new T.Vector3(-L.sun[0], L.sun[1], L.sun[2]).normalize() : new T.Vector3(0, 1, 0);
+  const I = L.info || {}, C = n => val(rgb(I['XGlobalCharacter' + n])), sun = L.sun ? new T.Vector3(-L.sun[0], L.sun[1], L.sun[2]).normalize() : new T.Vector3(0, 1, 0);
   return {
     // 角色的光：颜色照场景参数。方向在游戏里由脚本按镜头算，场景里没有存，这里用主光方向
     _XGlobalCharacterLightDir: val(sun), _GlobalRimLightDir: val(sun), _XGlobalCharacterLightColor: val(rgb(I.XGlobalCharacterLightColor, I.XGlobalCharacterLightIntensity ?? 1)), _XGlobalCharacterAmbientColor: C('AmbientColor'), _XGlobalCharSpecularColor: val(rgb(I.XGlobalCharSpecularColor, I.XGlobalCharSpecularIntensity ?? 1)),
     ...Object.fromEntries(['NoShadowColor', 'OneShadowColor', 'TwoShadowColor', 'RimColor', 'SkinNoShadowColor', 'SkinOneShadowColor', 'SkinTwoShadowColor', 'SkinRimColor'].map(n => ['_XGlobalCharacter' + n, C(n)])), _XGlobalCharacterShadowIntensity: val(I.XGlobalCharacterShadowIntensity ?? 1), _XGlobalCharacterSkinShadowIntensity: val(I.XGlobalCharacterSkinShadowIntensity ?? 1), _XGlobalCharacterNoShadowBloomAdd: val(I.XGlobalCharacterNoShadowBloomAdd ?? 0),
     hlslcc_mtx4x4_XCubemapRot: val([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]].map(v => new T.Vector4(...v))),
-    // 特效和角色的雾用场景的远近雾
-    _LinearFogColor: val(new T.Vector4(...rgb(F.LinearFogColor).toArray(), F.LinearFogColor[3])), _LinearFogParams: val(new T.Vector4(-1 / w, F.LinearFogEnd / w, 0, 0)), _CharDistanceFogIntensity: val(I.DistanceFogIntensity ?? 0),
     // 材质自己的“额外曝光”开关要全局也开着才算数
     _AdditionalExposureSwitch: val(1),
     // 没指定流动贴图时客户端默认是灰的，也就是不流动
