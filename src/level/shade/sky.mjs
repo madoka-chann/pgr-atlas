@@ -16,14 +16,16 @@ export function skyGlobals(L) { const S = L.skyP || {}, n = (k, d) => S[k] ?? d,
     _XSkySunMeshColor: C(S, 'SunColor'), _XSkySunMeshBrightness: val(n('SunMeshBrightness', 1)), _XSkySunMeshContrast: val(n('SunMeshContrast', 1)), _XSkyMoonMeshColor: C(S, 'MoonColor'), _XSkyMoonMeshBrightness: val(n('MoonMeshBrightness', 1)),
     _XGlobalCloudSunDirection: val(new T.Vector3(sun.x, -sun.y, -sun.z)), _XGlobalCloudSSSPower: val(n('XGlobalCloudSSSPower', 50)), _XGlobalCloudSSSIntensity: val(n('XGlobalCloudSSSIntensity', 3)), _XGlobalCloudSunColor: C(S, 'XGlobalCloudSunColor'), _XGlobalCloudColor: C(S, 'XGlobalCloudColor'), _XGlobalCloudLightColor: C(S, 'XGlobalCloudLightColor'), _XGlobalCloudDarkColor: C(S, 'XGlobalCloudDarkColor') }; }
 // 天空材质专用的镜头。着色器一字不改，只换给它的矩阵：
-// · 投影矩阵的 z 行换成 w 行，天空类的东西一律落在最远处——不会被远裁剪面切掉，也不会挡住别的；
+// · 投影矩阵的 z 行换成 w 行，天空类的东西一律落在最远处——不会被远裁剪面切掉，也不会挡住别的。
+//   要比 1 小一点：单精度在 1 附近一格就有 1e-7，留得太少会四舍五入到 1 外面，转视角时月亮整块被切掉；
 // · 镜头走出天空球半径的六成以后，天空跟着镜头平移，从高空降下来也不会跑到球外面。
+const FAR = .999998;
 export const skyView = () => { const s = { vp: four(), v: four(), p: four(), eye: new T.Vector3() }; return Object.defineProperty({ hlslcc_mtx4x4unity_MatrixVP: val(s.vp), hlslcc_mtx4x4unity_MatrixV: val(s.v), hlslcc_mtx4x4glstate_matrix_projection: val(s.p), _WorldSpaceCameraPos: val(s.eye) }, 's', { value: s }); };
 const A = new T.Matrix4(), B = new T.Matrix4(), E = new T.Vector3(), Q = new T.Vector3(), D = new T.Matrix4(), M4 = new T.Matrix4(), AX = new T.Vector3();
 // level：Level；cam：这一遍要用的镜头。倒影那一遍也要用倒影镜头叫一次，画完再用原来的镜头叫回来
 export function skyStep(level, cam) { const S = level.L?.skyP, s = level.skyU.s, r = level.U.hlslcc_mtx4x4_XSkyCubemapRotMat.value, t = level.time; E.setFromMatrixPosition(cam.matrixWorld); let sx = 0, sy = 0, sz = 0;
   if (S?.dome) { D.fromArray(S.dome); Q.copy(E).applyMatrix4(M4.copy(D).invert()); const k = Math.max(0, 1 - .6 / Math.max(Q.length(), 1e-4)); Q.setFromMatrixPosition(D); sx = k * (E.x - Q.x); sy = k * (E.y - Q.y); sz = k * (E.z - Q.z); }
-  A.multiplyMatrices(cam.matrixWorldInverse, B.makeTranslation(sx, sy, sz)).multiply(flip); cols(A, s.v); B.copy(cam.projectionMatrix); for (let i = 0; i < 4; i++) B.elements[i * 4 + 2] = B.elements[i * 4 + 3] * .9999999; cols(B, s.p); cols(B.multiply(A), s.vp); s.eye.set(-(E.x - sx), E.y - sy, E.z - sz);
+  A.multiplyMatrices(cam.matrixWorldInverse, B.makeTranslation(sx, sy, sz)).multiply(flip); cols(A, s.v); B.copy(cam.projectionMatrix); for (let i = 0; i < 4; i++) B.elements[i * 4 + 2] = B.elements[i * 4 + 3] * FAR; cols(B, s.p); cols(B.multiply(A), s.vp); s.eye.set(-(E.x - sx), E.y - sy, E.z - sz);
   const a = S?.CubemapRotation ? ((S.CubemapStartRotation || 0) + (S.CubemapRotationSpeed || 0) * t) * rad : 0, c = Math.cos(a), i = Math.sin(a); r[0].set(c, 0, -i, 0); r[1].set(0, 1, 0, 0); r[2].set(i, 0, c, 0); r[3].set(0, 0, 0, 1);
   // 星空绕自己的轴慢慢转
   for (const o of level.stars || []) { const x = S?.StarRotationAxis || { x: 1, y: 0, z: 0 }; AX.set(x.x ?? x[0], x.y ?? x[1], x.z ?? x[2]); if (AX.lengthSq() < 1e-8) AX.set(1, 0, 0); cols(B.multiplyMatrices(A, o.m).multiply(D.makeRotationAxis(AX.normalize(), (S?.StarRotationSpeed || 0) * t * rad)), o.v); } }
