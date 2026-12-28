@@ -33,7 +33,7 @@ const ONLY = new Set(['count', 'dust']); // 没有自己的词表，里面的名
 // 源码：esbuild 去掉注释，再把字符串和模板认出来。写给开发者看的报错、着色器里的注释不算。
 const INSIDE = [/^(简体中文|繁體中文|日本語|漢)$/, /^后台线程/, /^已经离开$/, /^特效出错$/, /^整片粒子出错$/, /^关卡没打开$/, /^下载失败 $/, /^不是 LM2 文件$/, /^精细版没下来/, /^地标没读出来$/, /^做一座地标\.md$/, /^(\.md)?#自己用-blender-建的模型$/, /^精细的地形图没下来/, /^没下来：/, /^高度图大小不对$/, /^(六边沙盘|白色关卡图|夜色战区)$/, /^(系统|批次|粒子|上限| ?泛光|星空|九)$/, /^阿八嚓/, /^一二三$/, /^零一二三四五六七八九$/, /^十$/, /^修女$/, /^自己建的模型$/, /^<(circle|path) /, /^[、\u3000]$/];
 export function strings(code) {
-  const s = transformSync(code, { charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code, out = [], bare = []; let i = 0, last = '';
+  const s = transformSync(code, { loader: 'jsx', charset: 'utf8', minifyWhitespace: true, legalComments: 'none' }).code, out = [], bare = []; let i = 0, last = '';
   const template = tagged => { let key = '', n = 0; for (i++; i < s.length && s[i] !== '`'; i++) { if (s[i] === '\\') { key += s[i + 1] === 'n' ? '\n' : s[i + 1]; i++; } else if (s[i] === '$' && s[i + 1] === '{') { i += 2; scan('}'); i--; key += `{${n++}}`; } else key += s[i]; } i++; (tagged ? out : bare).push(key); };
   const scan = end => { let deep = 0; last = ''; for (; i < s.length;) { const c = s[i];
     if (c === '"' || c === "'") { let v = ''; for (i++; i < s.length && s[i] !== c; i++) { if (s[i] === '\\') { i++; v += { n: '\n', t: '\t' }[s[i]] ?? s[i]; } else v += s[i]; } i++; out.push(v); last = '"'; }
@@ -42,9 +42,12 @@ export function strings(code) {
     else { if (c === '{') deep++; if (c === '}' && !deep--) { i++; return; } if (c !== ' ') last = c; i++; } } };
   scan(''); return { out: out.filter(v => ZH.test(v) && !INSIDE.some(r => r.test(v))), bare: bare.map(v => v.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')).filter(v => HAN.test(v)) };
 }
+// React 组件里直接写在标签中间、属性里的中文不会自己翻译，要写成 {tr('…')}
+const plain = code => [...transformSync(code, { loader: 'jsx', jsx: 'preserve', charset: 'utf8', legalComments: 'none' }).code.matchAll(/>\s*([^<>{}"'`;]*[\u3400-\u9fff][^<>{}"'`;]*)|\s[\w-]+="([^"]*[\u3400-\u9fff][^"]*)"/g)].map(m => (m[1] || m[2]).trim());
 // 网页文件里写死的字：标题、按钮、读屏用的说明
 const HTML = /(<title>|>)([^<>]*[\u3400-\u9fff][^<>]*)(?=<)|((?:aria-label|title|alt)=")([^"]*[\u3400-\u9fff][^"]*)(?=")/g;
-export function ui() { const need = new Set(), bare = []; for (const f of walk(at('src'))) { if (/\.html$/.test(f)) for (const m of text(f).matchAll(HTML)) need.add((m[2] || m[4]).trim()); if (/\.mjs$/.test(f) && !/marks-text\.mjs$/.test(f) /* 贴到群里、再由脚本读回来的格式，两种语言都一样 */) { const q = strings(text(f)); for (const v of q.out) need.add(v); for (const v of q.bare) if (!INSIDE.some(r => r.test(v))) bare.push([path.relative(root, f).replaceAll('\\', '/'), v]); } } return { need, bare }; }
+export function ui() { const need = new Set(), bare = []; for (const f of walk(at('src'))) { if (/\.html$/.test(f)) for (const m of text(f).matchAll(HTML)) need.add((m[2] || m[4]).trim()); if (/\.(mjs|jsx)$/.test(f) && !/marks-text\.mjs$/.test(f) /* 贴到群里、再由脚本读回来的格式，两种语言都一样 */) { const q = strings(text(f)); for (const v of q.out) need.add(v); for (const v of q.bare) if (!INSIDE.some(r => r.test(v))) bare.push([path.relative(root, f).replaceAll('\\', '/'), v]); }
+  if (/\.jsx$/.test(f)) for (const v of plain(text(f))) bare.push([path.relative(root, f).replaceAll('\\', '/'), v]); } return { need, bare }; }
 
 // 三、把一个中文网页变成别的语言：换掉写死的字，站内链接指到 en/ 这样的文件夹下面
 export function english(html, base, words, g = 'en') { html = html.replace(/<html lang="[^"]*"/, `<html lang="${LANGS[g].tag}"`); if (g === 'en' || g === 'ko') html = html.replaceAll('<wbr>', ' '); return html.replace(HTML, (_, a, b, c, d) => a ? a + b.replace(/\S[\s\S]*\S|\S/, v => words[v] || v) : c + (words[d] || d)).replace(new RegExp(`(<a[^>]* href="${base})(?!(?:en|ja|ko|tw)/)`, 'g'), `$1${g}/`).replaceAll('\u3000', g === 'en' || g === 'ko' ? ' &nbsp; ' : '\u3000'); }

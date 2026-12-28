@@ -18,16 +18,16 @@ const FACES = { ja: { Mid: ['Hiragino Sans W4', 'HiraginoSans-W4', 'Yu Gothic Me
   tw: { Mid: ['PingFang TC Medium', 'PingFangTC-Medium', 'Microsoft JhengHei', 'MicrosoftJhengHeiRegular', 'Noto Sans CJK TC Medium'], Bold: ['PingFang TC Semibold', 'PingFangTC-Semibold', 'Microsoft JhengHei Bold', 'MicrosoftJhengHeiBold', 'Noto Sans CJK TC Bold'], Light: ['PingFang TC Regular', 'PingFangTC-Regular', 'Microsoft JhengHei', 'MicrosoftJhengHeiRegular', 'Noto Sans CJK TC Regular'] } };
 const faces = (css, g) => css.replace(/(@font-face\{font-family:"PGR (Mid|Bold|Light)";src:)[^;]*/g, (_, a, w) => a + FACES[g][w].map(n => `local("${n}")`).join());
 const root = path.resolve(import.meta.dirname, '..'), walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-export const ENTRIES = ['home.mjs', 'map/map.mjs', 'docs/docs.mjs', 'swap/swap.mjs'];
+export const ENTRIES = ['home.jsx', 'map/map.mjs', 'docs/docs.jsx', 'swap/swap.jsx'];
 export async function make({ base = '/', out = path.join(root, 'dist'), local = false, reader = READER, here = false, site = OLD, votes = '', chat = '', upload = READER + '/map-upload/' } = {}) {
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('--base 要以 / 开头和结尾，例如 /pgr-story-map/');
   if (local && !fs.existsSync(path.join(root, 'local/lm'))) throw Error('没有 local/lm，见 docs/模型.md');
   fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
   if (local) fs.cpSync(path.join(root, 'local'), out, { recursive: true });
-  const src = path.join(root, 'src'), opt = { bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'linked', logLevel: 'warning' };
+  const src = path.join(root, 'src'), opt = { bundle: true, format: 'esm', minify: true, target: 'es2022', jsx: 'automatic', legalComments: 'linked', logLevel: 'warning' };
   icons(out); const W = {}; for (const g in TONGUES) { const N = names(g); W[g] = { ...word('ui', g), ...N }; fs.mkdirSync(path.join(out, 'data', g), { recursive: true }); fs.writeFileSync(path.join(out, 'data', g, 'names.json'), JSON.stringify(N)); }
   const home = site + base, spots = JSON.parse(fs.readFileSync(path.join(root, 'public/data/earth.json'), 'utf8')), seo = (s, p, g) => search(s, { home, base, g, p, places: p === 'map' ? spots.map(q => [q.id, g !== 'zh' && word('earth', g)[q.name] || W[g]?.[q.name] || q.name]) : [] }); lists(out, home);
-  for (const f of walk(src)) { if (f.endsWith('.mjs')) continue; const to = path.join(out, path.relative(src, f)); fs.mkdirSync(path.dirname(to), { recursive: true });
+  for (const f of walk(src)) { if (/\.(mjs|jsx)$/.test(f)) continue; const to = path.join(out, path.relative(src, f)); fs.mkdirSync(path.dirname(to), { recursive: true });
     let s = fs.readFileSync(f, 'utf8').replace(/((?:src|href)=")\//g, `$1${base}`).replace(/url\(\//g, `url(${base}`).replaceAll('https://github.com/REPO', 'https://github.com/' + REPO);
     if (f.endsWith('.html')) { const at = path.relative(src, f).replaceAll('\\', '/').replace(/index\.html$/, ''), alt = (l, u) => `<link rel="alternate" hreflang="${l}" href="${site}${base}${u}${at}">`; // 告诉搜索引擎这几页是同一页的几种语言
       s = s.replace(/<title>/, alt('zh-CN', '') + Object.entries(TONGUES).map(([g, t]) => alt(t.tag, g + '/')).join('') + alt('x-default', '') + '<title>'); for (const [g, t] of Object.entries(TONGUES)) { const page = path.join(out, g, path.relative(src, f)); fs.mkdirSync(path.dirname(page), { recursive: true }); fs.writeFileSync(page, seo(english(FACES[g] ? s.replaceAll('shared/shell.css', `shared/shell.${g}.css`) : s, base, W[g], g).replace('<title>', app(out, base, `${g}/${at}`, g, t.tag) + '<title>'), at.slice(0, -1), g)); } s = seo(s.replace('<title>', app(out, base, at, 'zh', 'zh-CN') + '<title>'), at.slice(0, -1), 'zh'); }

@@ -1,6 +1,9 @@
 // 分幕：一章分成两到四幕，一幕一张图。这一幕谁去了哪、做了什么，同时写在地图上，不用等播放。
 //   网址是 #follow-章~第几站m，那一站在哪一幕就开哪一幕。每幕差不多一样多的事；上几幕走过的线留个淡的。
 //   字写在各自的地方旁边，摆不开的收进底下那一排，左右滑着看，一条也不藏。
+import { createElement } from 'react';
+import { mount } from '../shared/ui.jsx';
+import { ActsBar, asks } from './route.jsx';
 import { el, btn, icon, face, small, tall, tr } from '../shared/shell.mjs';
 import { clamp } from './engine.mjs';
 import { stage, soft } from './stage.mjs';
@@ -9,19 +12,20 @@ const NAMES = [, ['整章'], ['前半', '后半'], ['开头', '中段', '结尾'
 
 // ui 同 time.mjs
 export function chapters({ m, line, ui }) {
-  const box = document.body.appendChild(el('section', '')), Z = stage({ m, line }); box.id = 'acts'; box.hidden = true; box.setAttribute('aria-label', tr('分幕'));
+  const box = document.body.appendChild(el('section', '')), Z = stage({ m, line }), bar = el('div', 'bar sheet'), page = mount(bar); box.id = 'acts'; box.hidden = true; box.setAttribute('aria-label', tr('分幕'));
   // acts 是每一幕的事；a 是第几幕，n 是第几站（从 0 数）；cards 是写在图上的；T 是线画出来几成
-  let E = [], acts = [], all = [], on = false, a = 0, n = 0, cards = [], tags = [], bar, more, segs = [], prev, next, T = 1, since = 0, aside = 0, tried = 0, who = [], press = false; // press：手指正按在说明上，先别挪它，免得点不中
+  let E = [], acts = [], all = [], on = false, a = 0, n = 0, cards = [], tags = [], more, T = 1, since = 0, aside = 0, tried = 0, who = [], press = false; // press：手指正按在说明上，先别挪它，免得点不中
   box.addEventListener('pointerdown', () => { press = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => { press = false; }, 60));
   const room = () => on ? Math.max(0, innerHeight - (more.hidden ? bar : more).getBoundingClientRect().top) : 0, side = () => document.body.classList.contains('panelled');
   const mug = e => { const f = face(e.g.pic || e.g.who, ui.faces[e.g.pic]); f.style.setProperty('--c', e.g.c); f.title = tr(e.g.who); return f; };
   // 说明本来就从这个人的名字说起的，不再写一遍
   const says = v => { const e = el('span', ''), n = who[v.g.i], s = tr(v.say), own = s.startsWith(n), em = el('em', own ? 'own' : ''); em.textContent = n; e.append(em, own ? s.slice(n.length) : s); return e; };
-  const card = (p, es) => { const e = el('div', 'co', el('div', 'top', ui.spot(es[0].q, all[es[0].j], es[0].name), ui.note(all[es[0].j]) || (p.spare ? el('div', 'guess', '原作没写在哪') : '')), es.map(v => el('div', 'row', mug(v), says(v)))); e.style.setProperty('--c', es[0].g.c); e.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--c', es[i].g.c)); return e; };
+  const name1 = e => { const run = ui.spot(e.q, all[e.j], e.name); return run ? btn('name', '', run, e.name) : el('b', 'name', e.name); }, note1 = e => { const n = ui.note(all[e.j]); return n && btn(asks(n.text), '', n.run, icon('map-pin'), n.text); };
+  const card = (p, es) => { const e = el('div', 'co', el('div', 'top', name1(es[0]), note1(es[0]) || (p.spare ? el('div', 'guess', '原作没写在哪') : '')), es.map(v => el('div', 'row', mug(v), says(v)))); e.style.setProperty('--c', es[0].g.c); e.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--c', es[i].g.c)); return e; };
   const see = () => { const ps = new Set(acts[a].flatMap(e => [e.p, e.g.stops[e.k - 1]?.p].filter(Boolean))); Z.see([...ps], 700, room()); };
   // 摆这一幕的字。down 是全放到底下那一排
   const write = down => { cards.forEach(o => o.e.remove()); const by = new Map(); for (const e of acts[a]) by.set(e.p, [...by.get(e.p) || [], e]); const list = [...by].map(([p, es]) => ({ p, c: es[0].g.c, far: true, e: card(p, es) })); more.hidden = !down; more.replaceChildren(...down ? list.map(o => o.e) : []); more.scrollLeft = 0; cards = down ? [] : list; if (!down) box.prepend(...list.map(o => o.e)); tried = 0; Z.fresh(); };
-  const pick = (j, s) => { a = clamp(j, 0, acts.length - 1); n = s ?? acts[a][0].r; T = 0; segs.forEach((b, q) => b.setAttribute('aria-pressed', q === a)); prev.disabled = !a; next.disabled = a === acts.length - 1; write(false); ui.moved(); see(); ui.at(); };
+  const pick = (j, s) => { a = clamp(j, 0, acts.length - 1); n = s ?? acts[a][0].r; T = 0; page.draw(createElement(ActsBar, { names: NAMES[acts.length], now: a, pick })); write(false); ui.moved(); see(); ui.at(); };
   const name = () => { tags.forEach(o => o.e.remove()); tags = Z.places(E).map(p => ({ p, e: box.insertBefore(el('div', 'lb' + (p.spare ? ' guess' : ''), E.find(e => e.p === p).name), box.firstChild) })); };
   const size = () => { aside = side(); Z.fresh(); };
   addEventListener('resize', () => { if (on) { size(); write(false); ui.moved(); see(); } });
@@ -29,7 +33,7 @@ export function chapters({ m, line, ui }) {
   return { get on() { return on; }, get n() { return on ? n + 1 : 0; }, get a() { return a; }, get now() { return on ? all[E[n].j] : null; }, get mark() { return on ? '~' + (n + 1) + 'm' : ''; }, room, go: d => pick(a + d), pause() {},
     tap(p) { const has = es => es.some(e => e.p === p); if (has(acts[a])) return false; /* 这一幕里就有，点它是开它的卡片 */ const later = acts.findIndex((es, j) => j > a && has(es)), j = later < 0 ? acts.findIndex(has) : later; if (j >= 0) pick(j); return j >= 0; },
     start(gs, list, seq, from = 1) { this.stop(); all = list; E = Z.load(gs, all, seq, ui.faces).events; who = nicks(gs, ui.faces); const N = E.length, c = Math.min(N, clamp(Math.round(N / 4), 2, 4)); acts = Array.from({ length: c }, (_, j) => E.slice(Math.round(j * N / c), Math.round((j + 1) * N / c))); n = clamp(from - 1, 0, N - 1);
-      prev = btn('', '上一幕', () => pick(a - 1), icon('caret-left')); next = btn('', '下一幕', () => pick(a + 1), icon('caret-right')); segs = acts.map((es, j) => btn('seg', '', () => pick(j), NAMES[c][j])); bar = el('div', 'bar sheet', prev, ...segs, next); more = el('div', 'more'); more.hidden = true; box.replaceChildren(more, bar);
+      more = el('div', 'more'); more.hidden = true; box.replaceChildren(more, bar);
       on = true; box.hidden = false; document.body.classList.add('walking', 'acting'); m.far = tall ? 4300 : 0; name(); size(); pick(acts.findIndex(es => es.some(e => e.r === n)), n); },
     stop() { if (!on) return; on = false; box.hidden = true; box.replaceChildren(); cards = []; tags = []; document.body.classList.remove('walking', 'acting'); m.far = 0; },
     lay() { if (on && aside !== side()) size(); },

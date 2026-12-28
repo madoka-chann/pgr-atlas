@@ -6,7 +6,10 @@
 //   s = 1  关卡层：地图的滚轮、拖动、按键、按钮都不起作用
 // levels.json 按沙盘编号写着：scene 关卡，mid、R、y0、yaw 沙盘是从关卡哪里切的，eye、look 落地点，c、r、low、top、roof 能走能飞的范围。
 import * as T from 'three';
-import { el, btn, icon, fullBtn, input, tr } from '../shared/shell.mjs';
+import { createElement } from 'react';
+import { mount } from '../shared/ui.jsx';
+import { el, btn, icon, input, tr } from '../shared/shell.mjs';
+import { Corner } from './corner.jsx';
 import { FOV, fovOf, RING } from './view.mjs';
 import { fullHint } from '../shared/fullhint.mjs';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, t) => (t = clamp((t - a) / (b - a), 0, 1), t * t * (3 - 2 * t)), near0 = (a, b) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -27,7 +30,7 @@ export function enter(m, c, { levels, url, tex, worker, tales = () => [], still 
   const NEAR = m.board ? 45 : 60, UP = new T.Vector3(0, 1, 0), M4 = new T.Matrix4(), quiet = matchMedia('(prefers-reduced-motion: reduce)'), V = a => new T.Vector3(...a);
   // near：已经到地标跟前，开始沿路线走；going：关卡好了，正在飞进去；v：眼下走多快；bend：退回来时从人在的地方拐上原路，要多早拐
   const S = { s: 0, v: 0, t: 0, near: false, going: false, lap: 0, from: null, still: null, bend: .7, walk: false, ready: false, fail: '', on: false, leaving: 0, p: null }; let idle = 0, L = null, kit = null, lv = null, solid = null, Q = null, R = null, saveOff = null, sized = [0, 0], home = null, homeT = 0, cutting = false, stall = 0, seen = -1, drop = 0;
-  const ui = el('div'), veil = el('div', 'veil'), back = btn('back', '', () => leave(), icon('caret-left'), '回地图'), corner = el('div', 'corner', fullBtn('full')); ui.id = 'dive';
+  const ui = el('div'), veil = el('div', 'veil'), back = btn('back', '', () => leave(), icon('caret-left'), '回地图'), corner = el('div', 'corner'), cornerPage = mount(corner), tools = roam => cornerPage.draw(createElement(Corner, { roam })); tools(); ui.id = 'dive';
   const askName = el('b'), askHow = el('small'), ask = btn('go sheet', '', () => askFor && go(askFor), icon('person-simple-walk'), el('span', '', askName, askHow), el('i'));
   const ring = el('div', 'ring', el('div', 'turn'), el('div', 'logo')), who = el('b'), step = el('p', 'step'), size = el('small'), again = btn('again', '', () => load(), '重试'), wait = el('div', 'wait sheet', ring, who, step, size, el('div', 'do', again, btn('', '', () => leave(), '不进了')));
   ring.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="bed">${[0, 1, 2].map(seg).join('')}</g><g class="done">${[0, 1, 2].map(seg).join('')}</g></svg>`); for (const e of ring.querySelectorAll('.bed path')) e.setAttribute('stroke-dasharray', '94 300'); const arcs = [...ring.querySelectorAll('.done path')];
@@ -40,7 +43,7 @@ export function enter(m, c, { levels, url, tex, worker, tales = () => [], still 
   const aimAt = p => { if (S.p === p && L === levels[p.lm]) return; forget(); S.p = p; L = levels[p.lm]; mid = new T.Vector3(L.mid[0], L.y0, L.mid[1]); look = V(L.look); land = V(L.eye); endD = land.distanceTo(look); pol1 = Math.acos(clamp((land.y - look.y) / endD, -1, 1)); az1 = Math.atan2(land.x - look.x, land.z - look.z); rest(); };
   // 下载：走到这里说明真的要进去了。失败以后再放大一次或点“重试”就重来；中途不进了，由 end 里的 forget 停掉下载
   const load = async () => { clearTimeout(drop); if (lv || S.busy) return; S.fail = ''; stall = 0; seen = -1; S.busy = true; const p = S.p, l = L, t0 = performance.now(); let me; try { kit ??= await code(); if (S.p !== p || L !== l || !S.on) return;
-      Q ??= kit.quality(m); R ??= kit.roam({ c, ui, Q, height: () => m.vw.h, exit: leave, name: () => tr(nameOf(S.p)), sheet: v => { if (v) wide.tuck(); } }); m.crisp?.(true); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; solid.gaps = l.gaps; } }; me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: free.fov }; S.busy = false; await me.load(); if (lv !== me) return; Q.attach(me); S.ready = true; api.ms = performance.now() - t0; }
+      Q ??= kit.quality(m); R ??= kit.roam({ c, ui, Q, tools, height: () => m.vw.h, exit: leave, name: () => tr(nameOf(S.p)), sheet: v => { if (v) wide.tuck(); } }); m.crisp?.(true); me = lv = new kit.Level(m.gl, { url: url(l), tex, worker, small: m.small, mid: [mid.x, 0, mid.z] }); me.onbvh = b => { if (lv === me) { solid = new kit.Solid(b); solid.plate = l.plate; solid.gaps = l.gaps; } }; me.warm = { size: () => [m.vw.w, m.vw.h, m.gl.getPixelRatio()], eye: land, look, fov: free.fov }; S.busy = false; await me.load(); if (lv !== me) return; Q.attach(me); S.ready = true; api.ms = performance.now() - t0; }
     catch (e) { if (me ? lv === me : S.p === p && S.on) { S.fail = e.message || '下载失败'; lv?.dispose(); lv = solid = null; console.error('关卡没打开', e); } } finally { if (!me) S.busy = false; if (L !== l && S.on) load(); } };
   // 沙盘和关卡的换算：同一个点，两边只差平移、转角和大小
   const k = () => S.p.mesh.scale.x / L.R, turn = () => S.p.mesh.rotation.y + (L.yaw || 0) * D, toLevel = v => v.clone().sub(S.p.mesh.position).divideScalar(k()).applyAxisAngle(UP, -turn()).add(mid), toMap = v => v.clone().sub(mid).applyAxisAngle(UP, turn()).multiplyScalar(k()).add(S.p.mesh.position), TQ = new T.Quaternion();

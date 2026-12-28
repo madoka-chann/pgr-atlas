@@ -5,7 +5,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 // 第一次进地图的引导：最多五步，指着真的按钮说能做什么。看过、跳过都不再出现，菜单里能重看；没看完就退出的，说一声去哪里重看。
 // 弹框和挖洞的遮罩用 driver.js（MIT），真要引导时才下载；样子在 first.css，全是本站的，没用它自带的样式。
 // 用到的功能不在、按钮这时候看不见，那一步就跳过，步数跟着少。
-import { el, btn, icon, tr, say } from '../shared/shell.mjs';
+import { el, btn, icon, tr, say } from '../shared/shell.mjs'; import { lineOf } from '../shared/rail.jsx';
 const KEY = 'pgr-map-tour', seen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; /* 存不了就别每次都来 */ } }, done = () => { try { localStorage.setItem(KEY, '1'); } catch { /* 同上 */ } };
 const tall = e => !!e && e.offsetHeight > e.offsetWidth, wait = ms => new Promise(f => setTimeout(f, ms)), shown = e => !!e?.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.offsetWidth > 0;
 
@@ -41,5 +41,5 @@ export function first({ m, at, votes, models, clear, idle }) {
   return { get on() { return !!tour; }, seen,
     // 第一次来：等地图铺好、镜头停稳再出。这段时间里已经动手点开东西的，不打断
     async greet() { await wait(1600); return idle() && !seen() ? start() : false; },
-    row(close, before) { const r = el('div', 'row', el('span', '', '引导'), el('div', 'seg', btn('', '', async () => { close(); before(); clear(); await wait(400); start(true); }, '重看引导'))); r.id = 'again'; return r; } };
+    row: (close, before) => lineOf({ id: 'again', name: '引导', text: '重看引导', async run() { close(); before(); clear(); await wait(400); start(true); } }) };
 }

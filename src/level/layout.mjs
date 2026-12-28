@@ -2,7 +2,10 @@
 //   竖着拿是上下两个键，各调各的；横着拿是一个斜着切成两半的大按键，当成一个调。
 //   只管右边这些。摇杆不用调：左边一大片，按在哪就出现在哪。
 //   横屏和竖屏分开记，存在这台设备上。位置记的是键的正中占屏幕的几成，换了屏幕大小也不会跑到外面。
-import { el, btn, icon } from '../shared/shell.mjs';
+import { createElement } from 'react';
+import { mount } from '../shared/ui.jsx';
+import { el } from '../shared/shell.mjs';
+import { FitBar } from './panel.jsx';
 const KEY = 'pgr-level-keys', MIN = 56, MAX = 136, WIDEST = 200, STEP = 8, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // keys：{ 名字: 按键 }；onset(v)：开了还是关了
 export function layout({ ui, c, lift, keys, onset }) {
@@ -14,8 +17,8 @@ export function layout({ ui, c, lift, keys, onset }) {
   const put = (g, x, y, k) => { for (const b of g) { b.style.setProperty('--k', k + 'px'); Object.assign(b.style, { position: 'fixed', left: x - k / 2 + 'px', top: y - k / 2 + 'px', right: 'auto', bottom: 'auto' }); } }, inside = (x, y, k) => [clamp(x, k / 2, c.clientWidth - k / 2), clamp(y, k / 2, c.clientHeight - k / 2)];
   // 两个键不能叠着，也不能盖住上面的按钮和这条工具栏
   const free = (g, x, y, k) => { const r = [x - k / 2, y - k / 2, x + k / 2, y + k / 2], hit = q => r[0] < q.right && r[2] > q.left && r[1] < q.bottom && r[3] > q.top; return ![...all.filter(o => !g.includes(o)), ...ui.querySelectorAll('.back, .corner'), bar].some(e => { const q = e.getBoundingClientRect(); return q.width && hit(q); }); };
-  const less = btn('', '调小', () => size(-STEP), icon('minus')), more = btn('', '调大', () => size(STEP), icon('plus')), bar = el('div', 'dv-fitbar', el('p', '', '拖动按键换位置，点一下选中，再调大小'), el('div', '', less, more, btn('', '', () => { delete data[way()]; save(); L.apply(); }, '恢复默认'), btn('dv-fitok', '', () => L.set(false), '完成'))); bar.hidden = true; ui.append(bar);
-  const mark = g => { pick = g; for (const o of all) o.classList.toggle('dv-pick', on && !!g?.includes(o)); const k = g ? g[0].offsetWidth : 0; less.disabled = k <= least(); more.disabled = k >= most(); };
+  const bar = el('div', 'dv-fitbar'), page = mount(bar); bar.hidden = true; ui.append(bar);
+  const mark = g => { pick = g; for (const o of all) o.classList.toggle('dv-pick', on && !!g?.includes(o)); const k = g ? g[0].offsetWidth : 0; page.draw(createElement(FitBar, { less: k > least(), more: k < most(), size: d => size(d * STEP), back() { delete data[way()]; save(); L.apply(); }, close: () => L.set(false) })); };
   // 第一次动的时候，两个键的位置一起记下，不然没动过的那个会跟着默认的变
   const keep = () => { const w = c.clientWidth, h = c.clientHeight, d = {}, ps = parts(); for (const n in ps) { const q = box(ps[n]); d[n] = [q.x / w, q.y / h, q.k].map(v => +v.toFixed(4)); } data[way()] = d; save(); };
   // 放大时先往屏幕里让，放不下就不放大
