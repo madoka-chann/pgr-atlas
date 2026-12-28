@@ -15,17 +15,16 @@ const Day = ({ u }) => <article><h2>{date(u.day)}</h2>{KINDS.filter(([k]) => u[k
 function Contact() {
   const [said, say] = useState(null); useEffect(() => { if (!said) return; const t = setTimeout(() => say(null), 2600); return () => clearTimeout(t); }, [said]);
   const copy = async () => { const done = await navigator.clipboard?.writeText(GROUP).then(() => 1, () => 0); say({ text: done ? tr('群号已复制') : tr('没能复制') }); };
-  return <div className="join"><div><Btn label={tr('复制 QQ 群号')} onClick={copy}><span role="status">{said?.text ?? tr('QQ 群')}</span><b>{GROUP}</b><Icon name="copy" /></Btn></div>
+  return <div className="reach"><div><Btn label={tr('复制 QQ 群号')} onClick={copy}><span role="status">{said?.text ?? tr('QQ 群')}</span><b>{GROUP}</b><Icon name="copy" /></Btn></div>
     <Off href={CREW}>{tr('Discord 群组')}<Icon name="arrow-square-out" /></Off><Off href={DISCORD}>{tr('找作者')}<Icon name="arrow-square-out" /></Off></div>;
 }
 
-function News({ list, ups, start, done }) {
-  const [tab, go] = useState(start), roll = useRef(null), last = !tab && ups[0] && KINDS.flatMap(([k]) => ups[0][k] || [])[0], split = tab && ups.length > 0;
+function News({ list, ups, start = 'news', done }) {
+  const [tab, go] = useState(start), roll = useRef(null), split = ups.length > 0;
   useLayoutEffect(() => { roll.current.scrollTop = 0; }, [tab]);
   return <Dialog id="news" className={split ? 'board' : ''} label={tr('公告')} done={done}>
     {split && <div className="seg">{TABS.map(([k, name]) => <button type="button" key={k} data-t={k} aria-pressed={k === tab} onClick={() => go(k)}>{tr(name)}</button>)}</div>}
-    <div className="list" ref={roll}>{tab === 'updates' ? ups.map(u => <Day key={u.day} u={u} />) : <>{(tab ? list : list.slice(0, 1)).map(n => <Item key={n.day + n.title} n={n} />)}<Contact /></>}</div>
-    {last && <button type="button" className="last" onClick={e => { e.currentTarget.closest('dialog').focus(); go('updates'); }}><b>{tr('最近更新')}</b><span>{tr(last)}</span><Icon name="arrow-right" /></button>}
+    <div className="list" ref={roll}>{tab === 'updates' ? ups.map(u => <Day key={u.day} u={u} />) : <>{list.map(n => <Item key={n.day + n.title} n={n} />)}<Contact /></>}</div>
   </Dialog>;
 }
 
