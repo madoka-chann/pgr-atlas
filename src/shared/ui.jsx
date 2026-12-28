@@ -1,5 +1,6 @@
 // 用 React 写的界面共用的零件：图标、按钮、去别的网站的链接、弹窗。样子和 shell.css 里的一样，新的一块先用这里的，不另写。
 // 字要自己写成 {tr('…')}，这里不替人翻译。
+// 收发和状态放在旁边的 .mjs，.jsx 只照着画，例子是 chat-room.mjs 和 chat-box.jsx。跟着镜头每一帧动的（地名、头像、字幕、摇杆）不用 React。
 import { memo, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';

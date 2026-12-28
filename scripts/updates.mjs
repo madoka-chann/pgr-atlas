@@ -1,4 +1,5 @@
-// 更新记录（public/data/updates.json）的检查，check.mjs 用。写法见 docs/更新公告.md
+// 更新记录（public/data/updates.json）的检查，check.mjs 用。Alan 明确说要发才写。
+// 一天一条，日期是上线那天（北京时间）。最想让人知道的放第一行，它会出现在弹窗底下。写玩家看得到的变化，要有吸引力，不写怎么做的，不剧透。
 export const KINDS = ['add', 'change', 'fix'];
 // 格式不对的，一处一句
 export function wrongs(list) { const bad = []; let last = '9999'; if (!Array.isArray(list)) return ['updates.json 要是一个列表'];

@@ -4,7 +4,11 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // 这是哪种浏览器，在它里面怎么把网页添加成 App。只有认和写，不碰页面，node 里也能跑（scripts/test-install.mjs）。
-// 浏览器改了菜单，改下面的 WAYS；认错了，改 KINDS。引号里的菜单名要有出处，查不到的写通用说法，不编。出处见 docs/代码结构.md。
+// 浏览器改了菜单，改下面的 WAYS；认错了，改 KINDS。引号里的菜单名要有出处，查不到的写通用说法，不编。出处（2026-12-26 查）：
+// iPhone https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/ios   iPad https://support.apple.com/zh-cn/guide/ipad/ipadc602b75b/ipados   Mac https://support.apple.com/zh-cn/104996
+// Chrome https://support.google.com/chrome/answer/9658361?hl=zh-Hans   电脑 Edge https://support.microsoft.com/zh-cn/edge/install-manage-or-uninstall-apps-in-microsoft-edge
+// 华为 https://consumer.huawei.com/cn/support/content/zh-cn16032141/ （鸿蒙 5 起）、zh-cn00448896（更早）   Firefox https://github.com/mozilla-l10n/android-l10n 、firefox-l10n
+// 三星和安卓 Edge 只有第三方教程，没查到中文菜单名。小米、OPPO、vivo、荣耀、UC、QQ、夸克、百度、Opera、微信和 QQ 里的菜单没有可靠资料，所以写通用说法。
 
 // 从上往下认，先认到的算。套在微信、QQ 里的最先，各家自己的牌子其次，Chrome、Safari 最后，因为多数浏览器都自称是它们
 const ANDROID = [['huawei', /HuaweiBrowser/i], ['plain', /HonorBrowser|MiuiBrowser|HeyTapBrowser|VivoBrowser|UCBrowser|UCWEB|MQQBrowser|Quark|baidu/i], ['samsung', /SamsungBrowser/], ['edge', /EdgA\//], ['plain', /OP[RX]\//], ['firefox', /Firefox\//], ['chrome', /Chrome\/[\d.]+ (Mobile )?Safari\/[\d.]+$/]];
