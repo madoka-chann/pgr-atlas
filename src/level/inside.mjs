@@ -2,3 +2,4 @@
 export { Level } from './level.mjs';
 export { Solid } from './solid.mjs';
 export { roam } from './roam.mjs';
+export { quality } from './quality.mjs';

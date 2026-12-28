@@ -47,5 +47,5 @@ float cov=texture(dep,u).r<1.?1.:alone;cov=max(cov,clamp(max(bl.r,max(bl.g,bl.b)
     gl.autoClear = false; gl.setRenderTarget(p.rt); gl.setClearColor(this.back, 1); gl.clear(true, true, true); gl.info.reset?.(); gl.render(scene, cam); p.calls = gl.info.render.calls; const L = this.lv, pass = (m, to, un) => { for (const k in un) if (un[k]?.isVector2) m.uniforms[k].value.copy(un[k]); else m.uniforms[k].value = un[k]; p.pass(m, to); }, t = new T.Vector2(); pass(this.pre, L[0][0], { a: p.rt.texture });
     for (let i = 1; i < 5; i++) { const [a, b] = L[i], s = L[i - 1][0]; pass(this.h, b, { a: s.texture, d: t.set(1 / s.width, 0) }); pass(this.v, a, { a: b.texture, d: t.set(0, 1 / b.height) }); }
     let low = L[4][0]; for (let i = 3; i >= 0; i--) { pass(this.up, L[i][1], { a: L[i][0].texture, b: low.texture }); low = L[i][1]; }
-    pass(this.fin, p.out || null, { a: p.rt.texture, b: low.texture, dep: p.rt.depthTexture, mixK: mix, alone: p.fin.uniforms.alone.value }); gl.autoClear = ac; gl.setClearColor(cc, ca); gl.setRenderTarget(null); }
+    pass(this.fin, p.sink(mix), { a: p.rt.texture, b: low.texture, dep: p.rt.depthTexture, mixK: mix, alone: p.fin.uniforms.alone.value }); p.finish(mix); gl.autoClear = ac; gl.setClearColor(cc, ca); gl.setRenderTarget(null); }
 }
