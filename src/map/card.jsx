@@ -56,9 +56,9 @@ const Give = () => <div className="made"><p className="invite">{tr('这里还没
 export function cards(x) {
   const { d, art, credits, stops } = x, show = { place: (...a) => x.show.place(...a), event: (...a) => x.show.event(...a) }, route = { chapter: id => x.route.chapter(id), person: n => x.route.person(n) }, node = id => d.nodes.get(id);
   const whereIs = p => p.on && p.on !== bid ? tr`在“${MAPS[p.on][0]}”那张图上` : '正文没写在哪里';
-  const Door = ({ p, ...rest }) => <button type="button" aria-label={tr`进入${p.view?.name || p.name}内部`} onClick={() => x.into(p)} {...rest}><Icon name="person-simple-walk" />{tr('进入内部')}</button>;
+  const Door = ({ p, ...rest }) => <button type="button" aria-label={tr`进入${p.view?.name || p.name}内部`} onClick={() => x.canEnter(p) ? x.into(p) : x.walkTo(p)} {...rest}><Icon name="person-simple-walk" />{tr('进入内部')}</button>;
   const Chapters = ({ list }) => list.filter(readUrl).map(n => <Read key={n.id} className="hit" n={n}><Lines name={tr(n.name)} sub={tr('去读这一章的剧情')} /></Read>);
-  const Go = ({ main, onClick }) => <Btn className={main ? 'main' : undefined} onClick={onClick}><Icon name="map-pin" />{tr('飞过去')}</Btn>, Copy = ({ id }) => <Btn className="lone" label={tr('复制链接')} onClick={() => copy(x.here(id))}><Icon name="link-simple" /></Btn>;
+  const Go = ({ main, onClick }) => <Btn className={main ? 'main' : undefined} onClick={onClick}><Icon name="map-pin" />{tr('定位')}</Btn>, Copy = ({ id }) => <Btn className="lone" label={tr('复制链接')} onClick={() => copy(x.here(id))}><Icon name="link-simple" /></Btn>;
   function Scene({ p }) { const a = art.items[p.id]; return !a || p.lm ? null : <div className="pic" style={{ backgroundPosition: `${a.art % art.cols / (art.cols - 1) * 100}% ${Math.floor(a.art / art.cols) / (art.rows - 1) * 100}%`, backgroundSize: `${art.cols * 100}% ${art.rows * 100}%` }} />; }
   // 正文没写在哪里的地方，卡片上问一句；已经在图上的，留一个不显眼的入口。“位置不详”那张图上不能标，点了去地面那张
   const guessIt = p => { const pins = x.pins(), id = p.id, lost = bid === 'lost'; if (!GAME || !(lost || pins?.can(id))) return {}; if (!lost && pins.locked(id)) return { guess: <Why>{'正文写明了经纬度，这里不投票'}</Why> };
@@ -73,7 +73,7 @@ export function cards(x) {
       const walk = main && x.dive.has(v || p.home || p), stood = !main && x.pins()?.list.find(q => q.id === p.id && q.stand && !q.own && q.x != null) /* 票到得晚：资料还没改，新位置的那座已经立在这张图上 */, said = main && !x.board ? SURE[p.sure] : main ? p.sure === 'voted' ? SURE.voted : MAPS[bid][0] : whereIs(p), src = station && x.stationPic(station);
       const lm = v ? v.lm : (p.home || p).lm, cut = t.stage ? tr`模型切自关卡“${t.stage}”。${t.note || ''}` : t.lm && t.note, made = lm ? <Made data={credits} name={tr(p.name) + (v ? ' · ' + tr(v.name) : '')} lm={lm} t={t} url={x.here(t.id)} /> : GAME && !t.lm && !p.pic && !p.views?.some(o => o.lm) && !/region|sea/.test(p.kind) && <Give />;
       return { eye: kind(p), title: p.name, row: <div className="row">
-        {walk ? <><Btn className="main" onClick={() => x.walkIn(p)}><Icon name="person-simple-walk" />{tr('进入内部')}</Btn><Btn className="lone" label={tr('飞过去')} onClick={() => x.flyTo(p)}><Icon name="map-pin" /></Btn></> : main ? <Go main={!lost} onClick={() => x.flyTo(p)} /> : stood ? <Go main onClick={() => x.flyTo(stood)} /> : p.on && <Btn className={lost ? undefined : 'main'} onClick={() => x.goTo(p)}><Icon name="navigation-arrow" />{tr('去那张图')}</Btn>}
+        {walk ? <><Btn className="main" onClick={() => x.walkIn(p)}><Icon name="person-simple-walk" />{tr('进入内部')}</Btn><Btn className="lone" label={tr('定位')} onClick={() => x.flyTo(p)}><Icon name="map-pin" /></Btn></> : main ? <Go main={!lost} onClick={() => x.flyTo(p)} /> : stood ? <Go main onClick={() => x.flyTo(stood)} /> : p.on && <>{x.doorOf(p) && <Btn className="main" onClick={() => x.walkTo(p)}><Icon name="person-simple-walk" />{tr('进入内部')}</Btn>}<Btn className={x.doorOf(p) ? 'lone' : lost ? undefined : 'main'} label={x.doorOf(p) ? tr('去那张图') : undefined} onClick={() => x.goTo(p)}><Icon name="navigation-arrow" />{!x.doorOf(p) && tr('去那张图')}</Btn></>}
         {main || p.on ? <Copy id={t.id} /> : <Btn onClick={() => copy(x.here(t.id))}><Icon name="link-simple" />{tr('复制链接')}</Btn>}</div>,
       children: <>
         {vs.length > 0 && <div className="views">{[null, ...vs].map(o => <Btn key={o?.id || o?.name || ''} aria-pressed={o === v} onClick={() => show.place(p, false, o)}>{tr(o ? o.name : p.here || p.name)}</Btn>)}</div>}
@@ -93,7 +93,7 @@ export function cards(x) {
       children: <>
         {cover && <Img className="cover" src={cover} />}<p className="body">{tr(d.text(e))}</p>{d.whole(e) && <Why>{e.note}</Why>}
         <div className="cast">{d.cast(e).slice(0, 8).map(n => <Btn key={n} label={tr`看${n}走过的地方`} onClick={() => route.person(n)}><Face name={n} src={d.faces[n]} /><span>{tr(n)}</span></Btn>)}</div>
-        {ps.length > 0 && <More title={tr('发生在哪里')}>{ps.map(p => { const hit = <Hit key={p.id} sign={p.x != null ? 'map-pin' : p.on ? 'planet' : 'question'} name={tr(p.name)} sub={p.x == null ? tr(far(p) ? tr`去“${MAPS[p.on][0]}”看这件事` : whereIs(p)) : null} onClick={() => far(p) ? go(p) : show.place(p)} />; return x.canEnter(p) ? <div className="both" key={p.id}>{hit}<Door className="go" p={p} /></div> : hit; })}</More>}
+        {ps.length > 0 && <More title={tr('发生在哪里')}>{ps.map(p => { const hit = <Hit key={p.id} sign={p.x != null ? 'map-pin' : p.on ? 'planet' : 'question'} name={tr(p.name)} sub={p.x == null ? tr(far(p) ? tr`去“${MAPS[p.on][0]}”看这件事` : whereIs(p)) : null} onClick={() => far(p) ? go(p) : show.place(p)} />; return x.canEnter(p) || x.doorOf(p) ? <div className="both" key={p.id}>{hit}<Door className="go" p={p} /></div> : hit; })}</More>}
         {read.some(readUrl) && <More title={tr('在哪一章')}><Chapters list={read.filter(readUrl).slice(0, 4)} /></More>}
       </> };
     },
@@ -105,6 +105,6 @@ export function cards(x) {
         <div className="views">{mark && <Btn className="main" onClick={() => { close(); pins.begin(key, { back }); }}><Icon name="map-pin-plus" />{pins.has(key) ? tr('换个位置') : tr('标位置')}</Btn>}{away && <Btn onClick={() => x.goTo(away)}><Icon name="cube" />{away === own ? tr('看模型') : tr`看${away.name}`}</Btn>}{x.canEnter(x.spotOf(s)) && <Door p={x.spotOf(s)} />}</div>{!away && <Give />}</Fragment>;
     },
     // 自己标的位置、路线里的一站，底下那排按钮
-    row: ({ fly, share }) => <div className="row">{fly && <Btn className="main pin" label={tr('飞过去')} onClick={fly}><Icon name="map-pin" /></Btn>}<Btn onClick={share}><Icon name="link-simple" />{tr('复制链接')}</Btn></div>
+    row: ({ fly, share }) => <div className="row">{fly && <Btn className="main pin" label={tr('定位')} onClick={fly}><Icon name="map-pin" /></Btn>}<Btn onClick={share}><Icon name="link-simple" />{tr('复制链接')}</Btn></div>
   };
 }
