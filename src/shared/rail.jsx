@@ -33,10 +33,10 @@ function Rail({ page, tools, data, state, menu }) {
     const away = e => { const { open } = state.get(); if (open && !document.getElementById(open).contains(e.target) && !refs.current[open].contains(e.target)) state.set({ open: '' }); };
     const key = e => { const { open } = state.get(); if (e.key !== 'Escape' || !open) return; state.set({ open: '' }); refs.current[open].focus(); e.stopImmediatePropagation(); };
     addEventListener('pointerdown', away, true); addEventListener('keydown', key, true); return () => { removeEventListener('pointerdown', away, true); removeEventListener('keydown', key, true); }; }, [state]);
-  const pop = (id, kind, sign, name, more) => <Item kind={kind + (open === id ? ' on' : '')} sign={sign} name={name} aria-expanded={open === id} aria-controls={id} ref={e => { refs.current[id] = e; }} onClick={() => { setSkins(!refs.current.themes.offsetWidth); toggle(id); }} {...more} />;
+  const pop = (id, kind, sign, name, more) => <Item kind={kind + (open === id ? ' on' : '')} sign={sign} name={name} aria-expanded={open === id} aria-controls={id} data-guide={id} ref={e => { refs.current[id] = e; }} onClick={() => { setSkins(!refs.current.themes.offsetWidth); toggle(id); }} {...more} />;
   const box = (id, kids) => createPortal(<div className="menu sheet" id={id} hidden={open !== id}>{kids}</div>, document.body);
   // 地图上的“年表”不换页，就在眼前这张图上打开列表，所以站在它自己的位置上，却是个开关
-  const list = tools.find(t => t.id === 'events'), tool = t => <Item key={t.id} sign={t.icon} name={tr(t.name)} data-n={t.id} aria-pressed={on.includes(t.id)} onClick={() => t.run()} />;
+  const list = tools.find(t => t.id === 'events'), tool = t => <Item key={t.id} sign={t.icon} name={tr(t.name)} data-n={t.id} data-guide={t.id} aria-pressed={on.includes(t.id)} onClick={() => t.run()} />;
   const go = p => <a key={p[0]} className={'item page' + (p[0] === page ? ' now' : '')} href={pageUrl(p[3])} aria-current={p[0] === page ? 'page' : undefined}><Icon name={p[2]} /><span>{tr(p[1])}</span></a>;
   const leaf = p => <a key={p[0]} className={p[0] === page ? 'now' : undefined} href={pageUrl(p[3])} onClick={e => { menu(false); if (p[0] === 'time' && list && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); list.run(true); } }}><Icon name={p[2]} /><span>{tr(p[1])}</span></a>;
   return <>

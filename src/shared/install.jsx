@@ -17,6 +17,6 @@ export const menuRows = (hint, close) => app.opened ? null : <>{(how || full.can
 
 // 第一次来就有，不是弹出来的；按过叉、装好了、从桌面图标打开的没有
 export function appPin(hint, to) { if (app.opened) return; const box = el('div', 'app-pin'), news = () => { box.hidden = app.shut() || !app.can(); }; if (app.inside) box.dataset.inside = 1; if (app.whole()) box.dataset.full = 1;
-  mount(box).draw(<><button type="button" className="go" onClick={() => hint.app()}><Icon art={PIC[app.inside ? 'out' : 'install']} /><span>{app.inside ? tr('用浏览器打开') : tr('添加成 App')}</span></button><Btn className="x" label={tr('关闭')} onClick={app.close}><Icon name="x" /></Btn></>);
+  mount(box).draw(<><button type="button" className="go" data-guide="app" onClick={() => hint.app()}><Icon art={PIC[app.inside ? 'out' : 'install']} /><span>{app.inside ? tr('用浏览器打开') : tr('添加成 App')}</span></button><Btn className="x" label={tr('关闭')} onClick={app.close}><Icon name="x" /></Btn></>);
   news(); for (const n of ['pgr-install', 'pgr-app-shut', 'pageshow', 'storage']) addEventListener(n, news); // 后两个：退回上一页、别的标签页里关的
   box.style.visibility = 'hidden'; app.styled().then(() => { box.style.visibility = ''; }); to.append(box); }

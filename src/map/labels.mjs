@@ -30,6 +30,7 @@ export function ink(canvas, m, look, { picked, onHover, layers, faint, mute, qui
   const tab = (s, ask, px, py, own, w, fs, on) => { const h = fs + 8, y = py - h / 2, a = own + 13, r = px + w + 14, k = fs / 15; x.fillStyle = TAB[on ? 4 : 0]; x.fillRect(px, y, a, h); text(s, px + 7, py + .5, TAB[on ? 5 : 1]); x.fillStyle = TAB[2]; x.fillRect(px + a, y, r - px - a, h); x.save(); x.translate(px + a + 13, py); x.scale(k, k); x.strokeStyle = x.fillStyle = TAB[3]; x.lineWidth = 1.5; x.stroke(GLASS); x.fill(SANDS); x.restore(); text(ask, px + a + 23, py + .5, TAB[3]); };
   // under：在地名底下先画点别的，玩家标注的连线用它
   return { x, more: [], under: null, add: p => list.unshift(row(p)), remove(p) { const i = list.findIndex(l => l.p === p); if (i >= 0) list.splice(i, 1); hits = hits.filter(h => h[4] !== p); if (hot === p) hot = null; },
+    box(p) { const h = hits.find(h => h[4] === p); return h ? new DOMRect(h[0], h[1], h[2] - h[0], h[3] - h[1]) : null; }, // 这个地点的名字现在画在哪，没画就是 null
     events(a, b) { return this.more.find(h => a > h[0] && a < h[2] && b > h[1] && b < h[3])?.[5] || null; },
     hover(a, b) { const h = this.at(a, b); if (h !== hot) { hot = h; onHover(h); } },
     at(a, b) { let best = null; for (const h of [...hits, ...this.more]) if (a > h[0] - 5 && a < h[2] + 5 && b > h[1] - 5 && b < h[3] + 5) best = h[4]; return best || this.model(a, b); },

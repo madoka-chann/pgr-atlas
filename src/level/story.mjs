@@ -15,7 +15,7 @@ export function story({ ui, onopen }) {
   let items = [], find = null, marks = [], now = null, turn = 0, off = !!load(OFF);
   const page = mount(card), fill = m => page.draw(createElement(Tale, { key: m.t.id, t: m.t }));
   const open = m => { if (now === m) return; now?.e.classList.remove('dv-now'); now = m; if (m) { m.e.classList.add('dv-now', 'dv-done'); if (!done.has(m.t.id)) { done.add(m.t.id); save(READ, [...done]); } fill(m); onopen(); } card.hidden = !m; };
-  const plant = () => { marks = find.list.slice(0, items.length).map((at, i) => { const t = items[i], e = el('div', 'dv-mark' + (done.has(t.id) ? ' dv-done' : ''), el('span', '', t.title)); e.insertAdjacentHTML('afterbegin', SHAPE); e.hidden = true; layer.append(e); return { t, e, at: new Vector3(at.x, at.y + UP, at.z), seen: false }; }); };
+  const plant = () => { marks = find.list.slice(0, items.length).map((at, i) => { const t = items[i], e = el('div', 'dv-mark' + (done.has(t.id) ? ' dv-done' : ''), el('span', '', t.title)); e.insertAdjacentHTML('afterbegin', SHAPE); e.hidden = true; e.dataset.guide = 'mark'; layer.append(e); return { t, e, at: new Vector3(at.x, at.y + UP, at.z), seen: false }; }); };
   const S = { get marks() { return marks; }, get now() { return now?.t || null; }, get ready() { return !!find?.done; }, get off() { return off; },
     toggle() { off = !off; save(OFF, off); if (off) open(null); layer.hidden = off || !items.length; },
     // body 只用来找地方，和走路的那一个不是同一个

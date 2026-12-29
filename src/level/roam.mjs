@@ -1,7 +1,7 @@
 // 关卡层：镜头落地以后的一切操作都在这里，和地图无关。
 //   每个键做什么写在 shared/keys.mjs；“操作说明”面板也从那里来。
 //   电脑：点一下画面锁定鼠标看四周，不想锁的按住拖动也能看。引导做完以后，每次进来底下淡淡出现一行“点击鼠标，沉浸式查看”，几秒后或一操作就消失，松开鼠标不再弹（Alan 定的，要少打扰）；L 和右上角的锁也能锁。滚轮和 C 放大缩小，只改镜头，不会退出关卡。
-//   第一次进来的引导在 guide.mjs，剧情点在 story.mjs，拍照在 photo.mjs。手指还是鼠标，跟着最近一次用的走（shell.mjs 的 input）。
+//   第一次进来的引导在 guide.mjs，手机上怎么指在 shared/point.mjs，剧情点在 story.mjs，拍照在 photo.mjs。手指还是鼠标，跟着最近一次用的走（shell.mjs 的 input）。
 //   触屏：左边摇杆走，右边拖动看，双指张合放大缩小，右下角两个大键：上面是跳，飞起来换成升；下面是降。
 //   触屏的做法照成熟手游，不是自己定的：
 //     按键摆在哪、摇杆多大：战双空中花园探索界面 UiBigWorldExplorationControl，按 1080 高的画布换算到手机。
@@ -17,11 +17,13 @@ import { Vector3, Quaternion, Euler } from 'three';
 import { steady } from './steady.mjs';
 import { Body, EYE } from './body.mjs';
 import { guide } from './guide.mjs';
+import { point } from '../shared/point.mjs';
 import { story } from './story.mjs';
 import { photo } from './photo.mjs';
 import { tilt } from './tilt.mjs';
 import { layout } from './layout.mjs';
 import { tune } from './tune.mjs';
+import { tuneTour } from './tune-tour.mjs';
 import { wide, fovOf, SHAPE, half } from './view.mjs';
 import { createElement } from 'react';
 import { mount } from '../shared/ui.jsx';
@@ -35,19 +37,23 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   const key = (c, ...icons) => { const b = el('button', c, ...icons.map(n => icon(n))); b.insertAdjacentHTML('afterbegin', SHAPE); return b; };
   const gauge = el('div', 'gauge'), keys = el('div', 'keys sheet'), page = { gauge: mount(gauge), keys: mount(keys) }; gauge.hidden = keys.hidden = true; keys.setAttribute('role', 'dialog'); keys.setAttribute('aria-label', tr('操作说明')); ui.append(gauge, keys); // gauge：放大几倍、正在飞，只在变的时候冒一下
   const tip = ui.querySelector('.tip'), stick = ui.querySelector('.stick'), knob = stick.lastChild, lift = ui.querySelector('.lift'), hop = key('hop', 'arrow-fat-line-up', 'caret-double-up'), sink = key('sink', 'caret-double-down'), q = new Quaternion(), E = new Euler(0, 0, 0, 'YXZ'), wish = new Vector3(), spot = new Vector3();
-  knob.append(icon('person-simple-walk'), icon('person-simple-run')); hop.insertAdjacentHTML('afterbegin', half(true)); sink.insertAdjacentHTML('afterbegin', half(false)); lift.append(hop, sink); sink.setAttribute('aria-label', tr('下降'));
+  knob.append(icon('person-simple-walk'), icon('person-simple-run')); hop.insertAdjacentHTML('afterbegin', half(true)); sink.insertAdjacentHTML('afterbegin', half(false)); lift.append(hop, sink); stick.dataset.guide = 'stick'; hop.dataset.guide = 'hop'; sink.dataset.guide = 'sink'; sink.setAttribute('aria-label', tr('下降'));
   const R = { on: false, body: null, yaw: 0, pitch: 0, fov: 55, zoom: 1, q, held: new Set(), lifts: 0, get eye() { return R.body.eye; }, get dip() { return dip; }, get touring() { return tour.on; }, get tale() { return tale; }, get shot() { return shot; }, get open() { return open; }, get fingers() { return pads.size; }, get locked() { return document.pointerLockElement === c; } };
   let pads = new Map(), walk = null, pinch = null, z = 1, open = false, back = false, tipT = 0, tapped = 0, unlocked = -1e9, told = false, stuck = 0, hinted = -1e9, wheelT = 0, carry = true, stir = 0, hopAt = -1e9, sinkAt = -1e9, flew = null, taught = false, dip = 0, sank = 0, fell = 0, locks = 0;
-  // 画面中间的大提示，只给引导第一步“锁定视角”用。不接点击，点在它上面也是点画面
-  const mid = el('div', 'dv-lock'); page.mid = mount(mid); page.tip = mount(tip); mid.setAttribute('role', 'status'); ui.append(mid);
-  const tour = guide({ ui, show: (i, t, ok, n, large) => { mid.classList.toggle('on', !!large); if (large) { clearTimeout(tipT); tip.classList.remove('on', 'ok'); page.mid.draw(createElement(Big, { sign: i, text: t, small: n })); return; } tip.classList.toggle('ok', ok); clearTimeout(tipT); page.tip.draw(createElement(Say, { parts: [[i, t]], small: n })); tip.classList.add('on'); }, hide: () => { mid.classList.remove('on'); tip.classList.remove('on', 'ok'); } });
+  page.tip = mount(tip);
+  // 引导。手机上指着按键；电脑上第一步放画面中间，别的放底下，除了两个按钮都不接点击，点在字上也是点画面。area：上面的按钮以下、最高的按键以上那块空地，“拖动画面”在这里演。剧情点不在画面里时短话放底下
+  const spanOf = s => { const e = ui.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; }, hand = point({ box: ui, walls: '.hop, .sink, .stick, .back, .corner, .dv-tale, .tip.on, .fh-bar', edge: () => ({ left: spanOf('.back')?.left, right: spanOf('.corner')?.right }), miss: () => tour.lost(),
+    area() { const top = spanOf('.corner')?.bottom ?? 0, low = Math.min(innerHeight, ...['.hop', '.sink', '.stick'].map(s => spanOf(s)?.top ?? innerHeight)), w = innerWidth * .36, y = low - top > 90 ? (top + low) / 2 + 16 : innerHeight * .4; return { left: innerWidth / 2 - w / 2, right: innerWidth / 2 + w / 2, top: y - 23, bottom: y + 23, width: w, height: 46 }; } });
+  const tour = guide({ here: to => !!spanOf(`[data-guide="${to}"]`), ok: hand.ok, hide: hand.hide, show: (s, count, last) => hand.show({ ...s[3] || { spot: s[0] === 'lock' ? 'mid' : 'low', sign: s[1], short: s[2] }, or: s[3]?.to === 'mark' ? 'low' : '', count, last, enter: !s[3], next: () => tour.next(), skip: () => tour.stop() }) });
+  // 引导在屏幕上时，顶上的按钮和会打开东西的键都不管用，只让提示闪一下；离开关卡照常
+  const led = () => tour.on ? { next: hand.next, skip: hand.skip, nudge: hand.nudge } : aim.on ? aim : null;
+  ui.addEventListener('click', e => { if (!R.on || !e.target.closest('.corner, .dv-tale') || !led()) return; e.stopImmediatePropagation(); e.preventDefault(); led().nudge(); }, true);
   // 进来时的提示：出现一下就走。收起以后才接着引导，两条不会叠在一起
   const big = el('div', 'dv-call'); mount(big).draw(createElement(Big, { sign: 'cursor-click', text: '点击鼠标，沉浸式查看' })); big.setAttribute('role', 'status'); ui.append(big); let bigT = 0, after = null;
   const call = (s = 5, then = null) => { clearTimeout(bigT); after = then; big.classList.add('on'); bigT = setTimeout(uncall, s * 1000); }, uncall = () => { clearTimeout(bigT); if (!big.classList.contains('on')) return; big.classList.remove('on'); const f = after; after = null; if (R.on) f?.(); };
   const tale = story({ ui, onopen: () => { buzz(8); tour.did('tale'); onsheet(true); } });
   let span = 1; const base = () => wide(c.clientWidth / c.clientHeight) * span; // span：画质面板里调的视野，慢慢变过去
-  const halt = () => tour.pause(true);
-  const say = (t, s = 6) => { if (tour.on) tour.yield(s + .3); tip.classList.remove('ok'); page.tip.draw(createElement(Say, { parts: [t].flat().map(q => Array.isArray(q) ? q : [null, q]) })); tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
+  const say = (t, s = 6) => { tip.classList.remove('ok'); page.tip.draw(createElement(Say, { parts: [t].flat().map(q => Array.isArray(q) ? q : [null, q]) })); tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
   // 最小缩到多小看屏幕形状：横着看最多 120 度，再大就变形了
   const least = () => { const v = Math.min(92 * Math.PI / 360, Math.atan(Math.tan(Math.PI / 3) / (c.clientWidth / c.clientHeight))); return base() / Math.max(base(), Math.tan(v)); }, zoomBy = k => { const a = least(), v = clamp(R.zoom * k, a, NEAR); if (k < 1 && R.zoom <= a * 1.001) say(input.touch ? '已经缩到最小了' : '已经缩到最小了，回地图按 Esc', 2); if (v !== R.zoom && !shot.on) read('magnifying-glass', v.toFixed(1) + '×', .9); R.zoom = v; };
   // 按着方向却走不动：说清楚是到边了，还是被挡住了、怎么过去。看半秒里一共挪了多远，贴着墙时原地的细微抖动不算在走
@@ -60,13 +66,15 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   // 冒一下就走的小读数
   let gaugeT = 0; const read = (i, t, s = 1) => { page.gauge.draw(createElement(Gauge, { sign: i, text: t })); gauge.hidden = false; gauge.classList.add('on'); clearTimeout(gaugeT); if (s) gaugeT = setTimeout(() => gauge.classList.remove('on'), s * 1000); };
   // 拍照时松开鼠标，好点快门；拍完接着锁上
-  let held = false; const shot = photo({ ui, name, zoom: () => ({ v: R.zoom, a: least(), b: NEAR }), onzoom: v => { R.zoom = v; }, told: (i, t) => read(i, tr(t), 2), onset: v => { if (!R.on) return; if (v) { after = null; uncall(); held = R.locked; look.set(false); sheet(false, false); halt(); hush(); unlock(); } else { tour.pause(false); if (held) lock(); } if (R.body.fly && !v) { flew = null; } else gauge.classList.remove('on'); for (const k of [...R.held]) if (ACT.get(k) === 'photo') R.held.delete(k); beckon(); } });
+  let held = false; const shot = photo({ ui, name, zoom: () => ({ v: R.zoom, a: least(), b: NEAR }), onzoom: v => { R.zoom = v; }, told: (i, t) => read(i, tr(t), 2), onset: v => { if (!R.on) return; if (v) { after = null; uncall(); held = R.locked; look.set(false); sheet(false, false); hush(); unlock(); } else if (held) lock(); if (R.body.fly && !v) { flew = null; } else gauge.classList.remove('on'); for (const k of [...R.held]) if (ACT.get(k) === 'photo') R.held.delete(k); beckon(); } });
   // 角落里的几个按钮：几秒没动就变淡，动鼠标、点屏幕、用键盘选到时恢复。鼠标锁着时在转视角，点不到按钮，不算在内；开着操作说明时不变淡
-  const wake = () => { if (R.on && !R.locked) stir = performance.now(); }, fade = () => ui.classList.toggle('calm', R.on && !open && performance.now() - stir > REST); for (const n of ['pointermove', 'pointerdown', 'focusin']) addEventListener(n, e => { if (n !== 'pointermove' || e.pointerType === 'mouse') wake(); }, { capture: true, passive: true });
+  const wake = () => { if (R.on && !R.locked) stir = performance.now(); }, fade = () => ui.classList.toggle('calm', R.on && !open && !aim.on && performance.now() - stir > REST); for (const n of ['pointermove', 'pointerdown', 'focusin']) addEventListener(n, e => { if (n !== 'pointermove' || e.pointerType === 'mouse') wake(); }, { capture: true, passive: true });
   // 自定义键位：开着时不能走动，引导先收起来
-  const fit = layout({ ui, c, lift, keys: { hop, sink }, onset: v => { if (!R.on) return; release(); if (v) { hush(); halt(); } else tour.pause(false); } });
+  const fit = layout({ ui, c, lift, keys: { hop, sink }, onset: v => { if (!R.on) return; release(); if (v) hush(); } });
   // 画质：从右上角“设置”开关。开着时照样能走、能看，别的按钮先收起来，只留“设置”
-  const look = tune({ ui, Q, onset: v => { tops(); if (!R.on) return; release(); if (v) { hush(); halt(); } else tour.pause(false); } });
+  const look = tune({ ui, Q, onset: v => { tops(); if (!R.on) return; release(); if (v) hush(); } });
+  // 指一下“设置”在哪。别的提示、面板都没有了才轮到它
+  const aim = tuneTour({ ui, locked: () => R.locked, mouse: () => input.mouse, busy: () => tour.on || open || shot.on || look.on || fit.on || big.classList.contains('on') || !!ui.querySelector('.dv-tilt.on, .fh :is(.fh-bar, .fh-steps):not([hidden]), .dv-tale:not([hidden])') });
   // 松开所有按住的东西。切到后台、失焦、退出时都走这里
   const release = () => { R.held.clear(); pads.clear(); walk = pinch = null; R.lifts = 0; idle(); for (const b of lift.children) b.classList.remove('on'); }, unlock = () => { if (R.locked) document.exitPointerLock(); };
   // 摇杆没按的时候停在老地方，淡淡的，让人知道按哪里
@@ -104,15 +112,16 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   // 刚松开鼠标的一秒左右，浏览器不让再锁
   const lock = () => { const no = () => R.on && !R.locked && say('刚松开鼠标，等一下再点', 2); try { c.requestPointerLock()?.catch?.(no); } catch { no(); } };
   // 操作说明：打开时松开鼠标、停住；关掉时，原来锁着鼠标的接着锁上（按 Esc 关的浏览器不让锁，点一下就行）
-  const list = () => page.keys.draw(createElement(Keys, { touch: input.touch, tale: tales.length ? !tale.off : null, reversed, act: { close: () => sheet(false), tale() { tale.toggle(); list(); }, flip() { flip(); list(); }, fit() { shot.set(false); sheet(false); fit.set(true); }, again() { sheet(false); tour.stop(); tour.start(input.touch ? 'touch' : 'pc', untold(), true); } } }));
+  const list = () => page.keys.draw(createElement(Keys, { touch: input.touch, tale: tales.length ? !tale.off : null, reversed, act: { close: () => sheet(false), tale() { tale.toggle(); list(); }, flip() { flip(); list(); }, fit() { shot.set(false); sheet(false); fit.set(true); }, again() { sheet(false); aim.again(); tour.stop(); tour.start(input.touch ? 'touch' : 'pc', untold(), true); } } }));
   // 中途换了手指或鼠标：提示、升降按钮、操作说明一起换
-  input.on(() => { if (!R.on) return; if (input.touch) { uncall(); unlock(); } else fit.set(false); lift.hidden = !input.touch; if (!walk) idle(); if (open) list(); else if (tour.on) tour.swap(input.touch ? 'touch' : 'pc', untold()); else hush(); beckon(); });
-  const sheet = (v, relock = true) => { if (v === open) return; if (v) { fit.set(false); look.set(false); } open = v; onsheet(v); if (v) { after = null; uncall(); back = R.locked; release(); halt(); hush(); list(); unlock(); } else tour.pause(false); keys.hidden = !v; document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };
+  input.on(() => { if (!R.on) return; if (input.touch) { uncall(); unlock(); } else fit.set(false); lift.hidden = !input.touch; if (!walk) idle(); if (open) list(); else { tour.swap(input.touch ? 'touch' : 'pc', untold()); hush(); } beckon(); });
+  const sheet = (v, relock = true) => { if (v === open) return; if (v) { fit.set(false); look.set(false); } open = v; onsheet(v); if (v) { after = null; uncall(); back = R.locked; release(); hush(); list(); unlock(); } keys.hidden = !v; document.activeElement?.blur?.(); if (!v && back && relock) lock(); beckon(); };
   const mouse = steady((x, y) => turn(-clamp(x, -400, 400), -clamp(y, -400, 400), 1.15)); on(document, 'mousemove', e => { if (R.locked) mouse.move(e.movementX, e.movementY, e.timeStamp); });
-  document.addEventListener('pointerlockchange', () => { mouse.clear(); if (R.locked) { pads.clear(); uncall(); tour.did('lock'); if (!tour.on && !locks++) say([['lock-simple', '鼠标锁定了，按 L 或 Esc 松开']], 2.5); } else if (R.on) { unlocked = performance.now(); if (!tour.on) hush(); } beckon(); });
+  document.addEventListener('pointerlockchange', () => { mouse.clear(); if (R.locked) { pads.clear(); uncall(); tour.did('lock'); if (!tour.on && !locks++) say([['lock-simple', '鼠标锁定了，按 L 或 Esc 松开']], 2.5); } else if (R.on) { unlocked = performance.now(); hush(); } beckon(); });
   addEventListener('keydown', e => { if (!R.on || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code, own = document.activeElement?.closest?.('#dive button');
     if (look.on && look.bar.contains(document.activeElement) && /^(Arrow|Home|End|Page|Enter|Space)/.test(k)) { e.stopImmediatePropagation(); return; } if (k === 'Tab' || /^F\d/.test(k) || own && (k === 'Enter' || k === 'Space')) { e.stopImmediatePropagation(); return; } eat(e); if (e.repeat) return;
-    const act = ACT.get(k); if (act === 'esc') { if (fit.on) fit.set(false); else if (look.on) look.set(false); else if (shot.on) shot.set(false); else if (open) sheet(false, false); else if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (act === 'help') { shot.set(false); sheet(!open); } else if (act === 'photo') shot.set(!shot.on); else if (act === 'snap') shot.snap(); else if (act === 'read') tale.read(); else if (act === 'lock') { if (R.locked) unlock(); else if (input.mouse && !open && !shot.on && !look.on) lock(); } else if (act === 'full') { if (full.can) full.toggle(); } else if (act && !open && !fit.on) { uncall(); R.held.add(k); if (act === 'jump') leap(); } }, { capture: true });
+    const act = ACT.get(k), g = led(); if (g && (k === 'Enter' || k === 'NumpadEnter')) { g.next(); return; } if (g && act === 'esc' && !R.locked) { if (performance.now() - unlocked > 250) g.skip(); return; } if (g && /^(help|photo|snap|read|full)$/.test(act)) { g.nudge(); return; }
+    if (act === 'esc') { if (fit.on) fit.set(false); else if (look.on) look.set(false); else if (shot.on) shot.set(false); else if (open) sheet(false, false); else if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (act === 'help') { shot.set(false); sheet(!open); } else if (act === 'photo') shot.set(!shot.on); else if (act === 'snap') shot.snap(); else if (act === 'read') tale.read(); else if (act === 'lock') { if (R.locked) unlock(); else if (input.mouse && !open && !shot.on && !look.on) lock(); } else if (act === 'full') { if (full.can) full.toggle(); } else if (act && !open && !fit.on) { uncall(); R.held.add(k); if (act === 'jump') leap(); } }, { capture: true });
   addEventListener('keyup', e => { R.held.delete(e.code); if (ACT.get(e.code) === 'run') for (const k of [...R.held]) if (ACT.get(k) === 'run') R.held.delete(k); if (R.on) e.stopImmediatePropagation(); }, { capture: true });
   // 屏幕横竖一换，按着的位置都不作数了，全部松开。浏览器的顶栏收起、出来不算
   let flat = null, was = ''; const turned = () => { const n = c.clientWidth + ',' + c.clientHeight; if (n === was) return; was = n; fit.apply(); const f = c.clientWidth > c.clientHeight; if (f === flat) return; if (flat !== null) { for (const p of pads.values()) p.dead = true; walk = pinch = null; idle(); } flat = f; };
@@ -132,12 +141,12 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   let tales = []; const untold = () => [...tales.length && !tale.off ? [] : ['tale'], ...c.requestPointerLock ? [] : ['lock']];
   // list：这里发生过的事，给剧情点用
   R.start = (solid, at, yaw, pitch, spec, list = []) => { release(); shot.set(false); tales = list; tale.start(list, new Body(solid, spec).put(at.x, at.y, at.z), yaw); R.on = true; stir = performance.now(); wheelT = spec.wheel ?? -1e9; carry = true; told = false; open = back = false; keys.hidden = true; stuck = 0; hinted = -1e9; R.body = new Body(solid, spec); R.body.put(at.x, at.y, at.z); R.yaw = yaw; R.pitch = pitch; R.fov = fovOf(c.clientWidth / c.clientHeight); R.zoom = z = 1; span = 1; hopAt = sinkAt = -1e9; flew = null; taught = false; dress(); if (Q.fell) say('上次画质调得太高，这台设备没撑住，已经换回自动', 6); idle(); lift.hidden = !input.touch; document.activeElement?.blur?.(); dip = sank = fell = 0; if (!input.touch) { if (tour.due) lead(); else call(4); } beckon(); };
-  R.stop = () => { fit.set(false); look.set(false); turn90.stop(); tour.stop(); R.on = open = false; uncall(); shot.set(false); tale.stop(); held = false; gauge.hidden = true; c.style.cursor = ''; keys.hidden = true; fade(); release(); hush(); unlock(); beckon(); lift.hidden = stick.hidden = true; };
+  R.stop = () => { aim.hide(); fit.set(false); look.set(false); turn90.stop(); tour.stop(); R.on = open = false; uncall(); shot.set(false); tale.stop(); held = false; gauge.hidden = true; c.style.cursor = ''; keys.hidden = true; fade(); release(); hush(); unlock(); beckon(); lift.hidden = stick.hidden = true; };
   const holds = n => [...R.held].some(k => ACT.get(k) === n);
   R.frame = dt => { turned(); beckon(); fade(); const b = R.body; let x = 0, y = 0, rise = R.lifts > 0 && !b.fly ? 0 : R.lifts, fast = false, glass = 1; for (const k of R.held) { const a = ACT.get(k); if (a === 'walk') { x += MOVE[k][0]; y += MOVE[k][1]; } else if (a === 'rise' || a === 'jump' && b.fly) rise++; else if (a === 'sink') rise--; else if (a === 'run') fast = true; else if (a === 'zoom') glass = GLASS; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (walk) { x += walk.x; y += walk.y; fast ||= walk.run; }
     span += (Q.wide - span) * (1 - Math.exp(-dt * 7)); const s = (fast ? RUN : WALK) * (b.fly ? SOAR : 1), sn = Math.sin(R.yaw), cs = Math.cos(R.yaw); wish.set((x * cs - y * sn) * s, 0, (-x * sn - y * cs) * s); b.fast = fast;
     q.setFromEuler(E.set(R.pitch, R.yaw, 0));
-    const air = b.air, vy = b.v.y; b.step(dt, wish, clamp(rise, -1, 1)); fell = air ? Math.min(fell, vy) : 0; if (air && !b.air && !b.fly && fell < -3) { sank = calm.matches ? 0 : Math.min(.09, -fell * .009); buzz(10); fell = 0; } sank *= Math.exp(-dt * 9); dip += (sank - dip) * (1 - Math.exp(-dt * 30)); tour.frame(dt, b.eye, R.yaw, R.pitch, b.fly, { walk: x || y, run: fast && (x || y), rise: b.fly && (holds('rise') || R.lifts > 0), sink: b.fly && (holds('sink') || R.lifts < 0) }); if (dt > 0) nudge(b, dt, wish.length(), rise); z *= Math.pow(Math.max(least(), Math.min(R.zoom * glass, NEAR * 1.6)) / z, 1 - Math.exp(-dt * 14)); R.fov = Math.atan(base() / z) * 360 / Math.PI; dress(); tale.frame(b.eye, q, R.fov, c.clientWidth, c.clientHeight, b.solid); shot.frame(); };
+    const air = b.air, vy = b.v.y; b.step(dt, wish, clamp(rise, -1, 1)); fell = air ? Math.min(fell, vy) : 0; if (air && !b.air && !b.fly && fell < -3) { sank = calm.matches ? 0 : Math.min(.09, -fell * .009); buzz(10); fell = 0; } sank *= Math.exp(-dt * 9); dip += (sank - dip) * (1 - Math.exp(-dt * 30)); aim.frame(dt); tour.frame(dt, b.eye, R.yaw, R.pitch, b.fly, { walk: x || y, run: fast && (x || y), rise: b.fly && (holds('rise') || R.lifts > 0), sink: b.fly && (holds('sink') || R.lifts < 0) }); hand.frame(); if (dt > 0) nudge(b, dt, wish.length(), rise); z *= Math.pow(Math.max(least(), Math.min(R.zoom * glass, NEAR * 1.6)) / z, 1 - Math.exp(-dt * 14)); R.fov = Math.atan(base() / z) * 360 / Math.PI; dress(); tale.frame(b.eye, q, R.fov, c.clientWidth, c.clientHeight, b.solid); shot.frame(); };
   tops(); return R;
 }
 export { EYE };
