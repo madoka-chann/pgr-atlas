@@ -39,7 +39,7 @@ function Wall({ group, q, set }) {
 }
 function One({ p }) {
   const ls = links().filter(l => l.a === p.id || l.b === p.id), ev = d.events.filter(e => d.told(e) && d.cast(e).some(n => named.get(n) === p)), ws = D.words.filter(w => named.get(w.who) === p && ok(w.node)), chs = D.route.filter(c => ok(c.id) && (d.nodes.get(c.id).cast.some(n => named.get(n) === p) || c.groups.some(g => (g.chars || []).some(n => named.get(n) === p))));
-  const kinds = [...new Set(ls.map(l => l.kind))], fate = p.fate && chs.length > 0 && d.whole({ now: [d.nodes.get(chs.at(-1).id)], from: [] });
+  const kinds = [...new Set(ls.map(l => l.kind))], fate = p.fate && (p.fateFrom ? ok(p.fateFrom) : chs.length > 0 && d.whole({ now: [d.nodes.get(chs.at(-1).id)], from: [] }));
   return <><div className="wrap back"><To href="#"><Icon name="caret-left" />{tr('所有人物')}</To></div>
     <div className="who-top wrap"><F p={p} c="huge" /><div><p className="eye">{joinDots([groups.get(p.group)?.name, ...(p.also || []).map(g => groups.get(g)?.name)])}</p><h1>{tr(p.name)}</h1>{p.aka?.length > 0 && <p className="eye">{tr`也叫 ${joined(p.aka)}`}</p>}<p className="intro">{tr(p.desc)}</p>
       <div className="acts">{ev.length > 0 && <To className="main" href={BASE + 'map/#who-' + encodeURIComponent(p.name)}><Icon name="path" />{tr('看走过的地方')}</To>}<To href={BASE + 'kin/#' + p.id}><Icon name="tree-structure" />{tr('在关系图里看')}</To></div></div></div>
