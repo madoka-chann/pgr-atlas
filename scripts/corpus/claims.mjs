@@ -7,7 +7,7 @@ export function claims({ earth = [], other = [], people = {}, story = {}, days =
   const all = new Map(), put = (id, parts, gate, of) => { let k = id; for (let i = 2; all.has(k); i++) k = `${id}~${i}`; all.set(k, { text: parts.map(p => p ?? '').join('|'), gate: gate || null }); if (of) all.id.set(of, k); }; all.id = new Map(); // 同一组里同名的站会带 ~2，用 all.id 从那一站查编号
   for (const p of [...earth, ...other]) put(`place/${p.id}`, [p.name, p.lat, p.lon, p.sure, p.why], p.first);
   for (const g of people.groups || []) put(`group/${g.id}`, [g.name, g.desc]);
-  for (const p of people.people || []) { put(`person/${p.id}`, [p.name, p.group, p.desc, p.born], p.first); if (p.fate) put(`fate/${p.id}`, [p.fate], p.fateFrom || p.first); }
+  for (const p of people.people || []) { put(`person/${p.id}`, [p.name, p.group, p.desc, p.born], p.first); for (const l of p.later || []) if (l.text) put(`later/${p.id}/${l.from}`, [l.text, ...(l.aka || []), l.group], l.from); if (p.fate) put(`fate/${p.id}`, [p.fate], p.fateFrom || p.first); }
   for (const l of people.links || []) put(`link/${l.a}/${l.b}/${l.kind}`, [l.label], l.from);
   for (const e of story.events || []) { put(`event/${e.id}`, [e.when, e.title, e.text]); if (e.places?.length) put(`event/${e.id}/places`, e.places); }
   for (const d of days) put(`day/${d.month}-${d.day}/${d.title}`, [d.year, d.month, d.day, d.title, d.text], d.node);

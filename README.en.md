@@ -20,7 +20,7 @@
 
 <div align="center">
 
-| 337 | 121 | 207 | 46 | 139 | 5 |
+| 337 | 121 | 207 | 46 | 153 | 5 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | 3D landmark models | built by players | you can walk into | chapters of routes | characters | languages |
 

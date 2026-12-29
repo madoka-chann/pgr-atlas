@@ -32,6 +32,9 @@ const opened = [], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'corpus-')); try 
   const nodes = path.join(dir, 'n.tsv'); fs.writeFileSync(nodes, 'c-1\t一\tZX1\nc-2\t二\tZX2\n'); const make = async (v, o) => { const out = path.join(dir, `pgr_${v}.sqlite`); await build({ version: v, tables: path.join(dir, v), nodes, out, ...o }); const db = await open(out); opened.push(db); return db; };
   const a = await make('1'), b = await make('2', { from: path.join(dir, 'pgr_1.sqlite') });
   eq(a.prepare('select doc, chapter, node, name from docs where kind = ? order by doc').all('movie').map(r => ({ ...r })), [{ doc: 'ZX1', chapter: '1', node: 'c-1', name: '头' }, { doc: 'ZX2', chapter: '2', node: 'c-2', name: '尾' }]);
+  // 隐藏剧情归到同名的正篇；对不上名字、但那一组只有一章网站有的，归到那一章；一组里有两章的不猜
+  base('4'); for (const m of ['ZX4', 'ZX5', 'ZX6', 'ZX7']) put('4', `Client/Movie/Movies/Movie${m}`, [{ Id: 1, Type: 304, Params: { 1: '一句话' } }]); put('4', 'Share/Archive/StoryChapter', [{ Id: 1, GroupId: 1, Order: 1, Name: '一' }, { Id: 2, GroupId: 2, Order: 2, Name: '二' }, { Id: 6, GroupId: 1, Order: 6, Name: '五' }, { Id: 3, GroupId: 3, Order: 3, Name: '07 一' }, { Id: 4, GroupId: 2, Order: 4, Name: '三' }, { Id: 5, GroupId: 1, Order: 5, Name: '四' }]); put('4', 'Share/Archive/StoryGroup', [1, 2, 3].map(Id => ({ Id, Name: `组${Id}`, Order: Id }))); put('4', 'Share/Archive/StoryDetail', [['ZX1', 1], ['ZX2', 2], ['ZX4', 3], ['ZX5', 4], ['ZX6', 5], ['ZX7', 6]].map(([m, c]) => ({ ChapterId: c, Order: 1, Name: m, StoryId: [m] })));
+  fs.appendFileSync(nodes, 'c-3\t五\tZX7\n'); eq((await make('4')).prepare('select doc, node from docs where kind = ? order by doc').all('movie').map(r => [r.doc, r.node]), [['ZX1', 'c-1'], ['ZX2', 'c-2'], ['ZX4', 'c-1'], ['ZX5', 'c-2'], ['ZX6', null], ['ZX7', 'c-3']]);
   // 少了一整类就不给建，也不留下半个文件
   fs.rmSync(path.join(dir, '2/Share/Fuben'), { recursive: true }); await assert.rejects(build({ version: '3', tables: path.join(dir, '2'), nodes, out: path.join(dir, 'pgr_3.sqlite') }), /关卡/); assert(!fs.existsSync(path.join(dir, 'pgr_3.sqlite')) && !fs.existsSync(path.join(dir, 'pgr_3.sqlite.tmp')));
 
@@ -47,5 +50,9 @@ const opened = [], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'corpus-')); try 
   eq([d.add.map(x => x[0]), d.change.map(x => x[0]), d.gone, d.shift.map(x => [x.on, x.to]), d.hit.map(x => [x.on, x.how, x.to])], [['ZX3'], ['ZX2'], [], [['fate/a', 1]], [['person/a', 'changed', 2]]]);
 } finally { for (const db of opened) db.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 eq(named('en', [{ zh: '甲', en: 'Jia', sure: '官方' }, { zh: '乙', en: 'Yi', sure: '官方' }, { zh: '丙', en: 'Bing', sure: '非官方' }], zh => ({ 甲: [{ en: 'Other' }, { en: 'JIA' }], 乙: [{ en: 'B' }] })[zh] || []).map(o => o.on), ['en/乙']);
+// 人物介绍分段给：没读到的那一段，字、名字、所属都不出来
+globalThis.window = globalThis; globalThis.document = { documentElement: { lang: 'zh-CN' } }; const { known, names, about } = await import('../../src/shared/known.mjs');
+const P = { id: 'a', name: '甲', desc: '头一段。', group: 'g1', aka: ['小甲'], later: [{ from: 'c-1', text: '第二段。', group: 'g2', also: ['g1'] }, { from: 'c-2', text: '第三段。', aka: ['真名'] }] }, upto = n => known(P, c => +c.slice(2) <= n);
+eq([0, 1, 2].map(n => [about(upto(n)), upto(n).group, upto(n).aka]), [['头一段。', 'g1', ['小甲']], ['头一段。第二段。', 'g2', ['小甲']], ['头一段。第二段。第三段。', 'g2', ['小甲', '真名']]]); eq(names(P), ['甲', '小甲', '真名']);
 eq(ledger(rows([row('fate/a', 'ZX1:1', '你好')]), all), []);
 console.log('资料库脚本的测试都过了');

@@ -52,8 +52,10 @@ export async function build({ version, tables, dramas, subs, terms, nodes, from,
   for (const [f, k] of files) { const m = /^client\/movie\/movies\/movie(.+)$/.exec(k); if (!m && !HAN.test(fs.readFileSync(f, 'utf8').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))))) continue; const d = J(f); if (!Array.isArray(d) || k === 'receipt') continue; put(m ? m[1].toUpperCase() : k, m ? 'movie' : kind(k), m ? movie(d) : table(d)); }
   if (dramas) for (const f of walk(dramas)) { const d = J(f); if (d.lines) put(d.id, 'drama', drama(d)); }
   if (subs) for (const v of J(subs)) { put(v.id, 'sub', v.lines.filter(l => l.lang === 'zh').map((l, n) => ({ n, row: String(l.at), who: '', text: l.text }))); const S = db.prepare('insert into subs values(?,?,?,?)'), c = {}; for (const l of v.lines) S.run(v.id, c[l.lang] = (c[l.lang] ?? -1) + 1, l.lang, l.text); }
-  // “隐藏剧情”是另一章，名字和正篇那一章一样，归到正篇去
-  if (at.storychapter) db.exec(`update docs set node = (select d.node from docs d join chapters c on c.id = d.chapter join chapters me on me.id = docs.chapter where c.name = me.name and d.node is not null limit 1) where node is null and chapter is not null`);
+  // “隐藏剧情”是另一章，名字和正篇那一章一样（有的前面多个章号，像“17 歧海循光”），归到正篇去。还对不上、但同一组里只有一章网站有的，归到那一章：黄金之涡一到四就是这样
+  if (at.storychapter) { const bare = s => (s || '').replace(/^\d+\s+/, ''), byName = new Map(), byGroup = new Map(), set = db.prepare('update docs set node = ? where node is null and chapter = ?');
+    for (const r of db.prepare('select distinct c.id, c.name, c.grp, d.node from docs d join chapters c on c.id = d.chapter where d.node is not null').all()) { byName.set(bare(r.name), r.node); if (r.grp) byGroup.set(r.grp, (byGroup.get(r.grp) || new Set()).add(r.node)); }
+    for (const c of db.prepare('select id, name, grp from chapters').all()) { const g = byGroup.get(c.grp), n = byName.get(bare(c.name)) || (g?.size === 1 && [...g][0]); if (n) set.run(n, c.id); } }
   if (terms) { const t = new DatabaseSync(terms, { readOnly: true }), T = db.prepare('insert into terms values(?,?,?,?,?,?)'); for (const r of t.prepare('select kind,zh,tw,ja,ko,en from name').all()) T.run(r.kind, r.zh, r.tw, r.ja, r.ko, r.en); t.close(); }
   for (const [k, v] of Object.entries({ version, built: new Date().toISOString(), count: JSON.stringify(count) })) db.prepare('insert into meta values(?,?)').run(k, v);
   db.exec('create index a on lines(doc); create index b on terms(zh); commit;');

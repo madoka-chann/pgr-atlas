@@ -1,6 +1,7 @@
 // 关系图上的按钮和小窗，用 React 写：放大缩小、总览、图例、搜索、高亮、点开一个人。画布在 kin.mjs。
 import { useState } from 'react';
 import { tr } from '../shared/shell.mjs';
+import { about } from '../shared/known.mjs';
 import { Btn, Icon } from '../shared/ui.jsx';
 import { Lines, To } from '../shared/parts.jsx';
 import { Chips, Field } from './bits.jsx';
@@ -19,5 +20,5 @@ export function Mark({ close, start, kinds, gangs, kind, gang }) {
   return <><Shut label={tr('收起')} onClick={close} /><h2>{tr('高亮')}</h2><h3>{tr('哪种关系')}</h3><Chips list={[['', '不高亮'], ...kinds]} now={a} pick={v => { setA(v); kind(v); }} label={tr('哪种关系')} /><h3>{tr('哪一伙人')}</h3><Chips list={gangs} now={b} pick={v => { setB(v); gang(v); }} label={tr('哪一伙人')} /></>;
 }
 // rows 是 [哪种关系, 叫什么, [那个人, 怎么说]]
-export const Side = ({ p, group, F, close, rows, pick }) => <><Shut label={tr('关闭')} onClick={close} /><F p={p} c="huge" /><p className="eye">{tr(group)}</p><h2>{tr(p.name)}</h2><p>{tr(p.desc)}</p><To className="open" href={BASE + 'people/#' + p.id}>{tr('看这个人')}<Icon name="arrow-right" /></To>
+export const Side = ({ p, group, F, close, rows, pick }) => <><Shut label={tr('关闭')} onClick={close} /><F p={p} c="huge" /><p className="eye">{tr(group)}</p><h2>{tr(p.name)}</h2><p>{about(p)}</p><To className="open" href={BASE + 'people/#' + p.id}>{tr('看这个人')}<Icon name="arrow-right" /></To>
   {rows.map(([t, name, list]) => [<h3 key={t}>{tr(name)}</h3>, list.map(([o, say], i) => <Person key={t + i} p={o} F={F} sub={say} onClick={() => pick(o)} />)])}</>;

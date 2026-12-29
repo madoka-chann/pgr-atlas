@@ -1,6 +1,7 @@
 // 左边滑出来的面板：事件、搜索、路线、标注、图层、说明，用 React 写。里面用的都是 shell.mjs、map.mjs 传进来的资料。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { input, el, copy, AUTHOR, CREW, DISCORD, GROUP, REPO, tr, joined, joinDots, get, readUrl, pageUrl } from '../shared/shell.mjs';
+import { known as now, names } from '../shared/known.mjs';
 import { MAP, LEVEL } from '../shared/keys.mjs';
 import { terms, has, grade, chapterNo } from './find.mjs';
 import { MAPS, bid } from '../shared/maps.mjs';
@@ -45,8 +46,8 @@ function find(v, { ctx, api, P }) {
   const spots = [...m.byId.values(), ...m.other.values()].filter(p => !p.dark && has(ws, p.name, p.full)).map(p => [grade(v, p.name, p.full), <Hit key={p.id} sign={p.x != null || p.within ? 'map-pin' : p.on ? 'planet' : 'question'} name={tr(p.name)} sub={p.within ? tr`在${tr((m.byId.get(p.within) || m.other.get(p.within)).name)}里面` : tr(p.x != null ? p.desc : p.on ? MAPS[p.on][0] : '正文没写在哪里')} onClick={() => show.place(p)} />]);
   spots.push(...[...m.byId.values()].filter(p => !p.dark && p.views).flatMap(p => p.views.filter(w => !w.inn && has(ws, w.name) && (!w.first || d.done(d.nodes.get(w.first)))).map(w => [grade(v, w.name), <Hit key={p.id + '/' + (w.id || w.name)} sign="map-pin" name={tr(w.name)} sub={tr(p.name)} onClick={() => show.place(p, true, w)} />])));
   // 人：别名也认。年表里没有他的事，就去人物页看
-  const went = new Map(d.people().map(p => [p.name, p])), known = new Set(), folk = (cast || []).filter(p => d.done(d.nodes.get(p.first))).map(p => { const all = [p.name, ...p.aka || []], w = all.map(n => went.get(n)).find(Boolean); for (const n of all) known.add(n); return { all, p, w }; }); for (const w of went.values()) if (!known.has(w.name)) folk.push({ all: [w.name], w });
-  const people = folk.filter(f => has(ws, ...f.all)).map(f => { const by = f.all.find(n => has(ws, n)) || f.all[0], head = <Face name={f.all[0]} src={f.w?.face || f.all.map(n => d.faces[n]).find(Boolean)} />, sub = joinDots([by === f.all[0] ? '' : tr`也叫 ${by}`, f.w ? '看这个人走过的地方' : '看人物介绍']);
+  const went = new Map(d.people().map(p => [p.name, p])), known = new Set(), ok = id => d.done(d.nodes.get(id)), folk = (cast || []).filter(p => ok(p.first)).map(p => { const all = [p.name, ...now(p, ok).aka || []], every = names(p), w = every.map(n => went.get(n)).find(Boolean); for (const n of every) known.add(n); return { all, p, w }; }); for (const w of went.values()) if (!known.has(w.name)) folk.push({ all: [w.name], w });
+  const people = folk.filter(f => has(ws, ...f.all)).map(f => { const by = f.all.find(n => has(ws, n)) || f.all[0], head = <Face name={f.all[0]} src={f.w?.face || (f.p ? names(f.p) : f.all).map(n => d.faces[n]).find(Boolean)} />, sub = joinDots([by === f.all[0] ? '' : tr`也叫 ${by}`, f.w ? '看这个人走过的地方' : '看人物介绍']);
     return [grade(v, ...f.all), f.w ? <Hit key={f.all[0]} head={head} name={tr(f.all[0])} sub={sub} onClick={() => { P.who = f.w.name; api.open('events'); route.person(f.w.name); }} /> : <a key={f.all[0]} className="hit" href={pageUrl(BASE + 'people/#' + f.p.id)}>{head}<Lines name={tr(f.all[0])} sub={sub} /></a>]; });
   const events = d.events.filter(e => d.told(e) && has(ws, e.title, d.whole(e) && e.text)).map(e => [grade(v, e.title), <Hit key={e.id} sign="flag-banner" name={tr(e.title)} sub={tr(e.when)} onClick={() => show.event(e)} />]);
   // 章节：能跟着走的直接走，只有正文的去剧情站读。搜书名出来整本

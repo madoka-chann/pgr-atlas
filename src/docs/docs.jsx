@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { $, get, story, rank, REPO, AUTHOR, lang, away, TAGS, tr, joined, joinDots, num, finds, pageUrl, readUrl } from '../shared/shell.mjs';
+import { about, known, names } from '../shared/known.mjs';
 import { fullHint } from '../shared/fullhint.mjs';
 import { menuRows } from '../shared/install.jsx';
 import { shell } from '../shared/rail.jsx';
@@ -13,8 +14,8 @@ const page = document.documentElement.dataset.page, need = { kin: ['people'], pe
 const T = (id, name, ico) => ({ id, name, icon: ico, run: () => window.kinTool?.(id) }), { toggle: menuOpen, press, top: menuTop } = shell(page, { data: d, tools: page === 'kin' ? [T('find', '搜索', 'magnifying-glass'), T('mark', '高亮', 'funnel'), T('key', '图例', 'list-dashes')] : [] });
 menuTop(menuRows(fullHint(), () => menuOpen(false)));
 const main = $('main'), KIND = { family: '亲人', made: '制造', team: '同队', love: '恋人', friend: '朋友', foe: '对手', teach: '师徒', same: '同一人', serve: '效力', kill: '死于' };
-const by = D.people && new Map(D.people.people.map(p => [p.id, p])), named = D.people && new Map(D.people.people.flatMap(p => [p.name, ...(p.aka || [])].map(n => [n, p]))), groups = D.people && new Map(D.people.groups.map(g => [g.id, g]));
-const ok = id => d.done(d.nodes.get(id)), seen = p => ok(p.first), pic = p => d.faces[p.name] || (p.aka || []).map(a => d.faces[a]).find(Boolean), links = () => D.people.links.filter(l => ok(l.from) && by.has(l.a) && by.has(l.b) && seen(by.get(l.a)) && seen(by.get(l.b)));
+const by = D.people && new Map(D.people.people.map(p => [p.id, p])), named = D.people && new Map(D.people.people.flatMap(p => names(p).map(n => [n, p]))), groups = D.people && new Map(D.people.groups.map(g => [g.id, g]));
+const ok = id => d.done(d.nodes.get(id)), seen = p => ok(p.first), now = p => known(p, ok), pic = p => names(p).map(n => d.faces[n]).find(Boolean), links = () => D.people.links.filter(l => ok(l.from) && by.has(l.a) && by.has(l.b) && seen(by.get(l.a)) && seen(by.get(l.b)));
 const F = ({ p, c }) => <Face name={p.name} src={pic(p)} className={c} />;
 const Top = ({ title, lead, children }) => <header className="head wrap"><h1>{title}</h1>{lead && <p className="intro">{lead}</p>}{children}</header>;
 const Foot = () => <footer className="wrap"><Thanks /><p>{tr`头像、封面、画面和台词来自游戏。联系作者：QQ ${AUTHOR}`}<ThenDiscord /><ThenCrew /></p><p><Off href={REPO}>{tr('开源地址：GitHub')}</Off></p></footer>;
@@ -30,7 +31,7 @@ const PAGE = document.title; // 构建时写好的标题，结尾是网站名，
 
 // 人物：按拼音排的卡片墙；点开是一个人的一页。
 function Wall({ group, q, set }) {
-  const at = useRef(new Map()), ps = D.people.people.filter(p => (!group || p.group === group || p.also?.includes(group)) && (!q || [p.name, ...(p.aka || [])].some(n => finds(n, q)))).filter(seen).sort((a, b) => sort(a.name, b.name)), m = new Map();
+  const at = useRef(new Map()), ps = D.people.people.filter(seen).map(now).filter(p => (!group || p.group === group || p.also?.includes(group)) && (!q || [p.name, ...(p.aka || [])].some(n => finds(n, q)))).sort((a, b) => sort(a.name, b.name)), m = new Map();
   if (q) ps.sort((a, b) => rank(a, q) - rank(b, q)); for (const p of ps) { const l = q ? '找到' : letter(p.name); if (!m.has(l)) m.set(l, []); m.get(l).push(p); } const ls = [...m].sort((a, b) => a[0] === '#' ? 1 : b[0] === '#' ? -1 : a[0] < b[0] ? -1 : 1);
   return <><Top title={tr('人物')} lead={tr('按名字找人。点开看出身、同伴和走过的地方。')} />
     <div className="stick wrap"><Field label={tr('找一个人')} start={q} run={q => set({ group, q })} /><select className="field" aria-label={tr('所属')} value={group} onChange={e => set({ group: e.target.value, q })}><option value="">{tr('所有人')}</option>{D.people.groups.map(g => <option key={g.id} value={g.id}>{tr(g.name)}</option>)}</select>
@@ -38,10 +39,10 @@ function Wall({ group, q, set }) {
     <div className="wrap wall">{ls.map(([l, ps]) => <section key={l} ref={e => { at.current.set(l, e); }}><h2>{tr(l)}</h2><div className="cards">{ps.map(p => <Person key={p.id} p={p} href={'#' + p.id} sub={tr(groups.get(p.group)?.name || (p.aka || [])[0] || '')} />)}</div></section>)}{!ps.length && <p className="intro">{tr('没有这个人，或者还没读到。')}</p>}</div><Foot /></>;
 }
 function One({ p }) {
-  const ls = links().filter(l => l.a === p.id || l.b === p.id), ev = d.events.filter(e => d.told(e) && d.cast(e).some(n => named.get(n) === p)), ws = D.words.filter(w => named.get(w.who) === p && ok(w.node)), chs = D.route.filter(c => ok(c.id) && (d.nodes.get(c.id).cast.some(n => named.get(n) === p) || c.groups.some(g => (g.chars || []).some(n => named.get(n) === p))));
+  const w = now(p), ls = links().filter(l => l.a === p.id || l.b === p.id), ev = d.events.filter(e => d.told(e) && d.cast(e).some(n => named.get(n) === p)), ws = D.words.filter(v => named.get(v.who) === p && ok(v.node)), chs = D.route.filter(c => ok(c.id) && (d.nodes.get(c.id).cast.some(n => named.get(n) === p) || c.groups.some(g => (g.chars || []).some(n => named.get(n) === p))));
   const kinds = [...new Set(ls.map(l => l.kind))], fate = p.fate && (p.fateFrom ? ok(p.fateFrom) : chs.length > 0 && d.whole({ now: [d.nodes.get(chs.at(-1).id)], from: [] }));
   return <><div className="wrap back"><To href="#"><Icon name="caret-left" />{tr('所有人物')}</To></div>
-    <div className="who-top wrap"><F p={p} c="huge" /><div><p className="eye">{joinDots([groups.get(p.group)?.name, ...(p.also || []).map(g => groups.get(g)?.name)])}</p><h1>{tr(p.name)}</h1>{p.aka?.length > 0 && <p className="eye">{tr`也叫 ${joined(p.aka)}`}</p>}<p className="intro">{tr(p.desc)}</p>
+    <div className="who-top wrap"><F p={p} c="huge" /><div><p className="eye">{joinDots([groups.get(w.group)?.name, ...(w.also || []).map(g => groups.get(g)?.name)])}</p><h1>{tr(p.name)}</h1>{w.aka?.length > 0 && <p className="eye">{tr`也叫 ${joined(w.aka)}`}</p>}<p className="intro">{about(w)}</p>
       <div className="acts">{ev.length > 0 && <To className="main" href={BASE + 'map/#who-' + encodeURIComponent(p.name)}><Icon name="path" />{tr('看走过的地方')}</To>}<To href={BASE + 'kin/#' + p.id}><Icon name="tree-structure" />{tr('在关系图里看')}</To></div></div></div>
     <div className="wrap cols"><div>{(p.born || p.fate) && <dl className="facts">{p.born && <><dt>{tr('出身')}</dt><dd>{tr(p.born)}</dd></>}{fate && <><dt>{tr('结局')}</dt><dd>{tr(p.fate)}</dd></>}</dl>}
       {ws.length > 0 && <section><h2>{tr('说过的话')}</h2>{ws.slice(0, 4).map((w, i) => <blockquote key={i}><p>{tr(w.text)}</p><small>{tr(w.where)}</small></blockquote>)}</section>}
@@ -92,20 +93,20 @@ function Six() {
   const pick = (v, f) => <select className="field" aria-label={tr('选一个人')} value={v} onChange={e => f(e.target.value)}>{names.map(n => <option key={n} value={n}>{tr(n)}</option>)}</select>, any = () => names[Math.random() * names.length | 0], more = n => turn((at + n + all.length) % all.length);
   return <><Top title={tr('几步之内')} lead={tr('两个人在同一段戏里都说过话，就连上一步。指挥官和谁都说过话，不算在内。')}><div className="bar">{pick(a, v => put([v, b]))}<Btn className="swap" label={tr('换个方向')} onClick={() => put([b, a])}><Icon name="arrow-right" /></Btn>{pick(b, v => put([a, v]))}<Btn className="swap" onClick={() => put([any(), any()])}>{tr('随便挑两个')}</Btn></div></Top>
     <div className="wrap chain">{!r ? <p className="intro">{tr('读到的地方还连不上这两个人。')}</p> : <><p className="steps">{r.length > 2 && <b>{r.length - 1}</b>}{r.length === 1 ? tr('是同一个人。') : r.length === 2 ? tr`${a}和${b}直接说过话。` : tr`步，从${a}到${b}。`}</p>
-      <ol>{r.map((n, i) => { const p = named.get(n), node = <li key={n} className={'node' + (i && i < r.length - 1 ? '' : ' end')}><To href={BASE + 'people/#' + p.id}><F p={p} /><Lines name={tr(n)} sub={tr(groups.get(p.group)?.name || '')} /></To></li>; return i ? [<li key={n + '-'} className="edge"><small>{tr('一起出现在')}</small><Chapter id={g.get(r[i - 1]).get(n).at} /></li>, node] : node; })}</ol>
+      <ol>{r.map((n, i) => { const p = named.get(n), node = <li key={n} className={'node' + (i && i < r.length - 1 ? '' : ' end')}><To href={BASE + 'people/#' + p.id}><F p={p} /><Lines name={tr(n)} sub={tr(groups.get(now(p).group)?.name || '')} /></To></li>; return i ? [<li key={n + '-'} className="edge"><small>{tr('一起出现在')}</small><Chapter id={g.get(r[i - 1]).get(n).at} /></li>, node] : node; })}</ol>
       {all.length > 1 && <div className="bar"><Btn className="swap" onClick={() => more(-1)}>{tr('上一条')}</Btn><Btn className="swap" onClick={() => more(1)}>{tr('换一条路')}</Btn></div>}</>}</div><Foot /></>;
 }
 
 // 元素表：照周期表的外形排，一族一列，颜色跟所属走。边上几列高、中间几列矮
-const families = () => { const gs = D.people.groups.map(g => [g, D.people.people.filter(p => p.group === g.id)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length), big = gs.filter(x => x[1].length > 2).slice(0, 11), rest = D.people.people.filter(p => !big.some(x => x[1].includes(p))); return [...big, [{ id: '_', name: '其他', desc: '人数少的一组和没有写明所属的人。' }, rest]].filter(x => x[1].length); };
+const families = () => { const all = D.people.people.map(now), gs = D.people.groups.map(g => [g, all.filter(p => p.group === g.id)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length), big = gs.filter(x => x[1].length > 2).slice(0, 11), rest = all.filter(p => !big.some(x => x[1].includes(p))); return [...big, [{ id: '_', name: '其他', desc: '人数少的一组和没有写明所属的人。' }, rest]].filter(x => x[1].length); };
 function Table() {
-  const read = useRead(), cols = useMemo(families, []), [only, light] = useState(''), [shown, show] = useState(null), info = useRef(null), touch = matchMedia('(hover:none)').matches; useEffect(() => { light(''); show(null); }, [read]);
-  const cells = cols.map(([g, ps], i) => [g, ps.filter(seen), i]).filter(x => x[1].length), wide = cells.flatMap(([g, ps, i]) => { const h = 9, n = Math.ceil(ps.length / h); return Array.from({ length: n }, (_, k) => [g, ps.slice(k * h, k * h + h), i]); }).sort((a, b) => b[1].length - a[1].length), left = [], right = []; wide.forEach((c, i) => i % 2 ? right.unshift(c) : left.push(c));
+  const read = useRead(), cols = useMemo(families, [read]), [only, light] = useState(''), [shown, show] = useState(null), info = useRef(null), touch = matchMedia('(hover:none)').matches; useEffect(() => { light(''); show(null); }, [read]);
+  const cells = cols.map(([g, ps], i) => [g, ps.filter(seen), i]).filter(x => x[1].length), h = Array.from({ length: 30 }, (_, k) => 9 + k).find(h => cells.reduce((n, c) => n + Math.ceil(c[1].length / h), 0) <= 19) /* 一列最多几个人：平常 9 个，超过 19 列电脑上放不下，就排高一点 */, wide = cells.flatMap(([g, ps, i]) => { const n = Math.ceil(ps.length / h); return Array.from({ length: n }, (_, k) => [g, ps.slice(k * h, k * h + h), i]); }).sort((a, b) => b[1].length - a[1].length), left = [], right = []; wide.forEach((c, i) => i % 2 ? right.unshift(c) : left.push(c));
   const all = [...left, ...right], rows = Math.max(...all.map(c => c[1].length)), tall = c => c.filter(x => x[1].length > rows - 3).length, flat = all.flatMap(([g, ps]) => ps.map(p => [p, g])), [p, g] = shown || flat.find(x => x[0].id === 'lucia') || flat[0] || [];
   const cell = (p, g, i, x, y, n) => { const href = BASE + 'people/#' + p.id, look = () => show([p, g]); return <Btn key={g.id + p.id} className={only && g.id !== only ? 'cell dim' : 'cell'} label={tr(p.name)} data-g={g.id} style={{ gridColumn: x + 1, gridRow: rows - n + y + 1, '--h': i }} onPointerEnter={look} onFocus={look} onClick={() => { look(); if (info.current.offsetWidth && touch) return; location.href = pageUrl(href); }}><small>{letter(p.name) + (y + 1)}</small><F p={p} /><b>{tr(han && p.name.length > 5 ? p.name.replace(/[·．].*/, '').slice(0, 2) : p.name)}</b></Btn>; };
   return <><Top title={tr('元素表')} lead={touch ? tr('一列是一伙人，点一下看是谁。') : tr('一列是一伙人，指上去看是谁。')} />
     <div className="wrap"><div className="legend">{cells.map(([g, , i]) => <Btn key={g.id} aria-pressed={only === g.id} style={{ '--h': i }} onClick={() => light(only === g.id ? '' : g.id)}><i />{tr(g.name)}</Btn>)}</div>
-      <div className="ptable" style={{ '--cols': all.length }}><div className="info" ref={info} style={{ gridColumn: `${tall(left) + 1} / ${all.length - tall(right) + 1}`, gridRow: '1 / span 3' }}>{p && <><F p={p} c="huge" /><div><p className="eye">{tr(g.name)}</p><h3>{tr(p.name)}</h3><p>{tr(p.desc)}</p><To className="open" href={BASE + 'people/#' + p.id}>{tr('看这个人')}<Icon name="arrow-right" /></To></div></>}</div>
+      <div className="ptable" style={{ '--cols': all.length }}><div className="info" ref={info} style={{ gridColumn: `${tall(left) + 1} / ${all.length - tall(right) + 1}`, gridRow: '1 / span 3' }}>{p && <><F p={p} c="huge" /><div><p className="eye">{tr(g.name)}</p><h3>{tr(p.name)}</h3><p>{about(p)}</p><To className="open" href={BASE + 'people/#' + p.id}>{tr('看这个人')}<Icon name="arrow-right" /></To></div></>}</div>
         {all.flatMap(([g, ps, i], x) => ps.map((p, y) => cell(p, g, i, x, y, ps.length)))}</div></div><Foot /></>;
 }
 
@@ -124,5 +125,5 @@ function Today() {
 }
 
 const pages = { people: People, stat: Stat, words: Words, six: Six, table: Table, today: Today }, Page = pages[page];
-if (Page) mount(main).draw(<Page />); else import('./kin.mjs').then(m => m.kin({ d, D, by, groups, links, seen, F, KIND, hash, pic, main, press }));
+if (Page) mount(main).draw(<Page />); else import('./kin.mjs').then(m => m.kin({ d, D, by, groups, links, seen, now, F, KIND, hash, pic, main, press }));
 document.fonts.ready.then(() => document.documentElement.dataset.ready = '1');

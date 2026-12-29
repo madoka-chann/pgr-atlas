@@ -22,7 +22,7 @@ export const word = (n, g = 'en') => fs.existsSync(path.join(dir(g), n + '.json'
 const each = (a, f) => (Array.isArray(a) ? a : Object.values(a || {})).flatMap(f), spot = p => [p.name, p.desc, p.why, p.stage, p.note, p.here, ...each(p.views, spot)];
 export const DATA = {
   earth: d => each(d, spot), other: d => each(d, spot), boards: d => each(d, b => [...each(b.zones, z => z[0]), ...each(b.places, spot)]), days: d => each(d, x => [x.title, x.text, x.note, x.year]),
-  people: d => [...each(d.groups, g => g.name), ...each(d.people, p => [p.name, ...(p.aka || []), p.desc, p.born, p.fate]), ...each(d.links, l => l.label)],
+  people: d => [...each(d.groups, g => g.name), ...each(d.people, p => [p.name, ...(p.aka || []), p.desc, p.born, p.fate, ...(p.later || []).flatMap(l => [l.text, ...(l.aka || [])])]), ...each(d.links, l => l.label)],
   route: d => each(d, c => [c.name, c.book, ...each(c.groups, g => [g.who, g.note, ...each(g.stops, s => [s.name, s.say])])]),
   stops: d => each(d, s => [s.name, s.why]),
   story: d => [...each(d.eras, e => [e.name, e.span]), ...each(d.nodes, n => [n.name, n.kind, ...(n.cast || [])]), ...each(d.events, e => [e.when, e.title, e.text, e.note, ...e.who]), ...Object.keys(d.faces)],
