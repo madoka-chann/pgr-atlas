@@ -1,8 +1,8 @@
 // 标注怎么写成网址、怎么写成能贴到群里的文字、怎么读回来，哪些地点能标。只有计算，不碰页面，网页和 scripts/marks-table.mjs 共用。
 // 一处标注是 [编号, 纬度, 经度]，都留两位小数，差不多精确到一公里。标在别的图上的是 [编号, 横, 纵, 哪张图]，横、纵是那张图自己的坐标，取整数，正中间是 0。
-// 只有位置、没有编号时叫 at：[纬度, 经度] 或 [横, 纵, 哪张图]。没写哪张图的就是地面，以前存的和发出去的都是这样。
+// 只有位置、没有编号时叫 at：[纬度, 经度] 或 [横, 纵, 哪张图]；投票时还有一种 { in: 地点编号 }，是“在那个地点里面”。没写哪张图的就是地面，以前存的和发出去的都是这样。
 import { MAPS, MARKED } from '../shared/maps.mjs';
-export const fix = v => +(+v).toFixed(2) || 0, on = at => at[2] || 'earth';
+export const fix = v => +(+v).toFixed(2) || 0, on = at => at.in ? 'in' : at[2] || 'earth';
 // 地面之外的图没有边，太远了看不见，也不收
 export const inside = ([a, b, k = 'earth']) => k === 'earth' ? Math.abs(a) <= 85 && Math.abs(b) <= 180 : MARKED.includes(k) && Math.abs(a) <= 1000 && Math.abs(b) <= 1000;
 // 在哪张图的哪里，收成存下来的样子
@@ -20,6 +20,10 @@ export function places({ earth, other, boards, route, stops }) { const info = ne
   for (const p of info.values()) if (!out.has(p.id) && !wide(p)) out.set(p.id, { data: p, at: p.lat != null ? pin(p.lat, p.lon) : null, near: MARKED.includes(p.map) ? p.map : undefined });
   for (const c of route) for (const g of c.groups) for (const s of g.stops) { if (s.id || !s.sid || out.has(s.sid) || stops[s.sid]?.same || stops[s.sid]?.in) continue; const from = c.book + ' ' + c.name; out.set(s.sid, { data: { id: s.sid, name: stops[s.sid]?.name || s.name, first: c.id, desc: `路线里的一站，在“${from}”。` }, at: null, from }); }
   return out; }
+// 一个地点能不能放进另一个：不能放进自己；城市里不会有城市，所以城市哪里也不放。路线里只有名字的站、同一个地点的第二处模型没有自己的卡片，不能当外面那一层
+export const isCity = e => e?.data.kind === 'city', holds = e => !!e && !e.from && !e.data.of, fits = (all, id, to) => id !== to && all.has(id) && holds(all.get(to)) && !isCity(all.get(id));
+// 够票的几条“谁在谁里面”[编号, 外面那处, 几票] 理成 编号对最外面那处：一层套一层的都放进最外面的卡片，不再分层；互相套成圈的，票多的先算，票少的那条不算。up 是每一处外面紧挨着的那处
+export const nests = (list, all) => { const up = new Map(), out = id => { while (up.has(id)) id = up.get(id); return id; }; for (const [id, to] of list.filter(([id, to]) => !LOCKED.has(id) && fits(all, id, to)).sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1))) if (out(to) !== id) up.set(id, to); return { up, to: new Map([...up.keys()].map(id => [id, out(id)])) }; };
 export const full = e => e.from ? `${e.data.name}（${e.from}）` : e.data.name;
 
 // 网址：at-编号_纬度_经度，标在别的图上的是 编号_图_横_纵，几处之间用 ~ 隔开。太长了就把经纬度挤成五个字母数字：编号_xxxxx。几种写法读的时候都认，可以混着用。
@@ -34,7 +38,7 @@ export function read(h, known) { const out = new Map(); for (const s of h.replac
 // 两处隔着多远：地球当成球，沿球面量。只有都在地面上才算得出公里
 export const km = ([a, b], [c, d]) => { const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
 // 联网投票时，隔多远以内算标的是同一处：地面上 150 公里，差不多是图上一座模型那么宽；别的图没有公里数，用那张图自己的单位，画面上差不多大。网页和 server/votes-rules.mjs 共用
-export const apart = (a, b) => on(a) === 'earth' ? km(a, b) : Math.hypot(a[0] - b[0], a[1] - b[1]), near = (a, b) => on(a) === on(b) && apart(a, b) <= (on(a) === 'earth' ? 150 : 14);
+export const apart = (a, b) => a.in || b.in ? a.in === b.in ? 0 : Infinity : on(a) === 'earth' ? km(a, b) : Math.hypot(a[0] - b[0], a[1] - b[1]), near = (a, b) => a.in || b.in ? a.in === b.in : on(a) === on(b) && apart(a, b) <= (on(a) === 'earth' ? 150 : 14);
 export const about = n => n < 1 ? '不到 1 公里' : `约 ${Math.round(n)} 公里`;
 const side = (v, a, b) => `${v < 0 ? b : a} ${Math.abs(v).toFixed(2)}°`;
 export const degrees = (la, lo, gap = ' ') => side(la, '北纬', '南纬') + gap + side(lo, '东经', '西经');

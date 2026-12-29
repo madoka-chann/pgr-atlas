@@ -1,6 +1,6 @@
 // 投票的规则：哪几票算同一处、哪些票计数、哪一处领先。只有计算，不碰网络和文件，时间由外面给。
 // 没有“正式”这回事，一直在投票：票最多的那处显示得最清楚，被超过就换过去。标过的位置不会自己消失，只有投的人都改了、撤了才没有。
-// 一票是 { id, t, who, net, at, why }，why 是标的人写的一句原因，可以没有，改投以后原来那句就不算了。at 是 [纬度, 经度] 或 [横, 纵, 哪张图]，'keep' 是“原来那样就好”，null 是撤票。每人对每个地点只有最后一票算数。
+// 一票是 { id, t, who, net, at, why }，why 是标的人写的一句原因，可以没有，改投以后原来那句就不算了。at 是 [纬度, 经度] 或 [横, 纵, 哪张图]，{ in: 地点编号 } 是“在那个地点里面”，和坐标一起比票数，'keep' 是“原来那样就好”，null 是撤票。每人对每个地点只有最后一票算数。
 import { near, apart } from '../src/map/marks-text.mjs';
 export const RULES = {
   whys: 30,                   // 一处最多给网页看几条原因，先写的在前；存是全存的
@@ -27,6 +27,6 @@ export class Box {
   tally() { const per = new Map(), by = new Map(), out = { total: 0, keep: 0, by, counted: new Set() }; for (const [who, x] of [...this.votes].sort((a, b) => a[1].t - b[1].t)) { const n = per.get(x.g) || 0; if (n >= this.R.sameNet) continue; per.set(x.g, n + 1); out.total++; out.counted.add(who); if (x.to === 'keep') { out.keep++; continue; } const c = by.get(x.to) || { n: 0, nets: new Set(), why: [] }; c.n++; c.nets.add(x.g); if (x.why && c.why.length < this.R.whys && !c.why.includes(x.why)) c.why.push(x.why); by.set(x.to, c); } return out; }
   // 领先的是哪一处。平票时不换，免得来回跳；“原来那样就好”和它一样多或更多，就没有领先的。冻住的时候不换，除非那一处已经没有了
   lead(now, s = this.tally()) { const n = id => s.by.get(id)?.n || 0, was = this.led.at(-1).id; let id = this.cands.has(was) ? was : null; if (now >= this.frozen) { for (const c of this.cands.keys()) if (n(c) > n(id)) id = c; if (n(id) <= s.keep) id = null; } if (id !== was) this.led.push({ t: now, id }); return id; }
-  // 给网页看的：[总票数, 原来那样就好几票, 各处 [编号, 几票, ...位置]，票多的在前, 领先的编号或 null, 够不够立模型, { 编号: [原因，最早的在前，最多 whys 条] }]
-  view(now) { const s = this.tally(), id = this.lead(now, s), c = s.by.get(id); return [s.total, s.keep, [...this.cands.values()].map(c => [c.id, s.by.get(c.id)?.n || 0, ...c.at]).sort((a, b) => (b[0] === id) - (a[0] === id) || b[1] - a[1] || a[0] - b[0]).slice(0, 60), id, !!c && c.n >= this.R.stand && c.nets.size >= this.R.standNets, Object.fromEntries([...s.by].filter(([, c]) => c.why.length).map(([id, c]) => [id, c.why]))]; }
+  // 给网页看的：[总票数, 原来那样就好几票, 各处 [编号, 几票, ...位置]（在别的地点里面的，位置只有一项 { in }），票多的在前, 领先的编号或 null, 够不够立模型, { 编号: [原因，最早的在前，最多 whys 条] }]
+  view(now) { const s = this.tally(), id = this.lead(now, s), c = s.by.get(id); return [s.total, s.keep, [...this.cands.values()].map(c => [c.id, s.by.get(c.id)?.n || 0, ...c.at.in ? [c.at] : c.at]).sort((a, b) => (b[0] === id) - (a[0] === id) || b[1] - a[1] || a[0] - b[0]).slice(0, 60), id, !!c && c.n >= this.R.stand && c.nets.size >= this.R.standNets, Object.fromEntries([...s.by].filter(([, c]) => c.why.length).map(([id, c]) => [id, c.why]))]; }
 }

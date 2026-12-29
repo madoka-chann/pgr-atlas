@@ -927,5 +927,22 @@
 "点这里添加成 App，以后一点就进来": "Tap here to add as app and open it in one tap",
 "其他都在菜单里，也能重看引导": "The rest is in the menu, with this tour too",
 "点这里，调画质": "Adjust graphics here",
-"先按 L 或 Esc 松开鼠标": "Press L or Esc to free the mouse first"
+"先按 L 或 Esc 松开鼠标": "Press L or Esc to free the mouse first",
+"大家投票放进来的": "Placed inside by player vote",
+"，有你一票": ", including yours",
+"不在这里面？改投别处": "Not in here? Vote elsewhere",
+"在{0}里面": "Inside {0}",
+"票够了，{0}放进{1}了": "Enough votes: {0} is now inside {1}",
+"在某个地点里面？搜地点名": "Inside another place? Search",
+"在哪个地点里面？": "Which place is it inside?",
+"搜地点名": "Search places",
+"没有找到这个地点。": "No place found.",
+"已经放进去了": "Already placed inside",
+"再有 {0} 票就放进去": "{0|more vote|more votes} to go inside",
+"推断它在这里": "Probably here, inferred from the story",
+"正文写它在这里": "The story says it is here",
+"大家标了 {0} 处": "Marked in {0|spot|spots}",
+"还没有位置": "No location yet",
+"投好了，够 3 票就放进{0}": "Vote cast. At 3 votes it goes inside {0}",
+"这两处互相放进对方里面，票多的那边算": "These two are voted inside each other; the one with more votes counts"
 }

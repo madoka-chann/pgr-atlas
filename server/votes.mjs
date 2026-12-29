@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { LOCKED, places, inside, pin, tidy, advert } from '../src/map/marks-text.mjs';
+import { LOCKED, places, inside, pin, tidy, advert, fits } from '../src/map/marks-text.mjs';
 import { MARKED } from '../src/shared/maps.mjs';
 import { Box, RULES } from './votes-rules.mjs';
 const E = process.env, PORT = +(E.PORT || 8789), INNER = +(E.INNER || 8790), HOST = E.HOST || '0.0.0.0', INNER_HOST = E.INNER_HOST || HOST, STATE = E.STATE || '/state', MAP = E.MAP || 'https://gray-raven-fan-club.github.io/pgr-story-map/', SITE = (E.SITE || new URL(MAP).origin + ',https://atlas.050818.xyz').split(','), DATA = E.DATA || MAP + 'data/', BITS = +(E.BITS || 16), TICK = +(E.TICK || 30000), R = { ...RULES, ...JSON.parse(E.RULES || '{}') };
@@ -26,13 +26,13 @@ const Q = { add: db.prepare('INSERT INTO votes(t,place,who,net,at,why) VALUES(?,
 const MODES = ['open', 'hold', 'off']; let mode = Q.conf.get('mode')?.v || 'open';
 
 // 能标的地点从网站上的数据里取，一小时看一次；取不到就用上次存下的
-let known = new Map(), homes = new Set(); const NAMES = ['earth', 'other', 'boards', 'route', 'stops'];
-const learn = d => { const next = new Map(), at = new Set(); for (const [id, e] of places(d)) if (!LOCKED.has(id)) { next.set(id, e.data.name); if (e.at) at.add(id); } if (next.size < 50) throw Error('地点少得不对劲'); known = next; homes = at; };
+let known = new Map(), homes = new Set(), spots = new Map(); const NAMES = ['earth', 'other', 'boards', 'route', 'stops'];
+const learn = d => { const next = new Map(), at = new Set(), all = places(d); for (const [id, e] of all) if (!LOCKED.has(id)) { next.set(id, e.data.name); if (e.at) at.add(id); } if (next.size < 50) throw Error('地点少得不对劲'); known = next; homes = at; spots = all; };
 async function refresh() { const keep = path.join(STATE, 'places.json'); try { const d = Object.fromEntries(await Promise.all(NAMES.map(async n => { if (!/^https?:/.test(DATA)) return [n, JSON.parse(fs.readFileSync(path.join(DATA, n + '.json'), 'utf8'))]; const r = await fetch(DATA + n + '.json', { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw Error(`${n}.json 回了 ${r.status}`); return [n, await r.json()]; }))); learn(d); fs.writeFileSync(keep + '.tmp', JSON.stringify(d)); fs.renameSync(keep + '.tmp', keep); } catch (e) { console.error('地点没取到：' + e.message); if (!known.size && fs.existsSync(keep)) learn(JSON.parse(fs.readFileSync(keep, 'utf8'))); } }
 await refresh(); if (!known.size) { console.error('没有地点名单，开不了'); process.exit(1); }
 
 let boxes = new Map(); const boxOf = id => { let b = boxes.get(id); if (!b) boxes.set(id, b = new Box(R, homes.has(id))); return b; };
-const replay = () => { boxes = new Map(); for (const v of Q.all.iterate()) boxOf(v.place).put({ ...v, at: JSON.parse(v.at) }); };
+const replay = () => { boxes = new Map(); for (const v of Q.all.iterate()) { const at = JSON.parse(v.at); boxOf(v.place).put({ ...v, at: at?.in && !fits(spots, v.place, at.in) ? null : at /* 名单改过，放不进去了 */ }); } };
 replay();
 
 const one = (id, now) => boxOf(id).view(now);
@@ -57,8 +57,8 @@ const start = () => { const s = crypto.randomBytes(8).toString('hex') + '.' + (D
 function join(o, net) { const m = /^([0-9a-f]{16}\.([0-9a-z]+))\.([0-9a-f]{32})$/.exec(o.salt), now = Date.now(); for (const [k, t] of spent) if (t < now) spent.delete(k); if (!m || !same(m[3], mac('salt', m[1])) || parseInt(m[2], 36) < now || spent.has(m[1])) throw no(400, '等太久了，再试一次'); if (!Number.isSafeInteger(o.n) || !zero(crypto.createHash('sha256').update(o.salt + ':' + o.n).digest(), BITS)) throw no(400, '没算对'); if (many('j' + net, LIMIT.joins)) throw no(429, '这个网络上来的人太多了，过会儿再试'); spent.set(m[1], parseInt(m[2], 36)); const id = crypto.randomBytes(12).toString('hex'); return { me: id + '.' + mac('me', id) }; }
 function vote(o, net) {
   if (mode !== 'open') throw no(503, '投票暂时停了'); const m = /^([0-9a-f]{24})\.([0-9a-f]{32})$/.exec(o.me); if (!m || !same(m[2], mac('me', m[1]))) throw no(401, '要重新领一次身份'); if (LOCKED.has(o.id)) throw no(400, '正文写明了经纬度，这里不投票'); if (typeof o.id !== 'string' || !known.has(o.id)) throw no(400, '没有这个地点');
-  let at = o.at; if (at !== null && at !== 'keep') { if (!Array.isArray(at) || at.length < 2 || at.length > 3 || !Number.isFinite(at[0]) || !Number.isFinite(at[1]) || at[2] !== undefined && (at[2] === 'earth' || !MARKED.includes(at[2])) || !inside(at)) throw no(400, '位置不对'); at = pin(...at); }
-  let why = Array.isArray(at) ? tidy(o.why) : ''; if (advert(why)) why = '';
+  let at = o.at; if (at && typeof at === 'object' && !Array.isArray(at)) { if (typeof at.in !== 'string' || !fits(spots, o.id, at.in)) throw no(400, '不能放进这里'); at = { in: at.in }; } else if (at !== null && at !== 'keep') { if (!Array.isArray(at) || at.length < 2 || at.length > 3 || !Number.isFinite(at[0]) || !Number.isFinite(at[1]) || at[2] !== undefined && (at[2] === 'earth' || !MARKED.includes(at[2])) || !inside(at)) throw no(400, '位置不对'); at = pin(...at); }
+  let why = at && at !== 'keep' ? tidy(o.why) : ''; if (advert(why)) why = '';
   const who = mac('who', m[1]), b = boxOf(o.id), had = b.votes.get(who); if (at === null && !had) return { ok: 1, to: null };
   if (many('s' + who + o.id, LIMIT.spotVotes) || many('v' + who, LIMIT.votes) || many('n' + net, LIMIT.netVotes)) throw no(429, '投得太快了，过会儿再来'); if (many('day', LIMIT.day, DAY)) throw no(503, '今天投票的人太多了，明天再来');
   const t = Date.now(), id = Number(Q.add.run(t, o.id, who, net, JSON.stringify(at), why).lastInsertRowid), to = b.put({ id, t, place: o.id, who, net, at, why }); changed(o.id); return { ok: 1, to, why, counted: !to || b.tally().counted.has(who) };
