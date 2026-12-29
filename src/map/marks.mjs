@@ -52,8 +52,8 @@ export function marking({ m, c, all, settled = new Map(), dark: hidden, visible,
     for (const id of all.keys()) { const p = here(id); if (p) if (moved.has(id)) p.tag = '（原位置）'; else delete p.tag; }
     // 大家把它投到了别处：平时只留票最多的那处，原来的收起来。点开它，或者正在看路线（路线按正文走）时，原来的还在
     swapped.clear(); if (people) for (const id of people.all.keys()) { const o = here(id), c = lead(id); if (o && c?.stand && !own.has(id) && !dark(id) && !moved.has(id) && !near(seat(id), c.at)) swapped.add(o); } for (const id of own) if (won.get(id)?.own && here(id)) swapped.add(here(id)); ui.synced?.(); };
-  // 名字后面的票数，few 是拉远以后的短写法。自己刚标的，那边还没数进来时先不写
-  const count = (c, faint) => { const few = c.n ? tr` · ${c.n} 票` : ''; return { few, tally: !faint || !c.n ? few : c.split ? tr` · 意见不一，来投一票` : tr` · ${c.n} 票，等大家确认` }; };
+  // 名字后面的票数，自己刚标的、那边还没数进来时先不写。还没定下来的不跟在名字后面，另起一块写在 ask 里，点它就翻到卡片里那一处，见 labels.mjs
+  const count = (c, faint) => faint && c.n ? { tally: '', ask: c.split ? tr('意见不一，来投一票') : tr`${c.n} 票 待确认`, key: c.id } : { tally: c.n ? tr` · ${c.n} 票` : '', ask: '' };
   const own = new Set(), swapped = new Set(), away = new Set(), seen = (o, v) => { for (const k of [o.mesh, o.base]) if (k) k.visible = v; };
   ui.names.each = () => { if (busy && ui.inside() !== busy) { busy = null; sync(); } peek(); for (const p of on.values()) if (p.faint) { const v = visible(p) && !(p.moved && ui.quiet()); if (p.show !== v) seen(p, p.show = v); } /* 路线按正文走，原来有位置的，淡的先收起 */ for (const o of new Set([...swapped, ...away])) { if (o.gone = swapped.has(o) && !ui.quiet() && (own.has(o.id) || ui.picked()?.id !== o.id && placing !== o.id && polls?.at !== o.id)) { away.add(o); seen(o, false); } /* 模型可能刚下载完，每次都收一遍 */ else if (away.delete(o)) seen(o, o.show !== false); } hand.step(); };
 
