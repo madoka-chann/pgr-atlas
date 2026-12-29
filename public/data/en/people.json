@@ -123,7 +123,6 @@
 "九龙众中嘲风众的负责人，常常玩失踪。": "Head of the Chaofeng Crew within the Kowloong Crew, who often goes missing for fun.",
 "沦为感染体": "Became a Corrupted",
 "九龙的监正，胤和曲对峙时当众开枪打死曲。": "Head of Kowloong's Astroverse Bureau, who shot Qu dead in public during the standoff between Yin and Qu.",
-"守城时牺牲": "Killed defending the city",
 "在九龙遇见常羽的少年。": "A boy who met Changyu in Kowloong.",
 "机械少女，机械教会尊为先哲。她能推演未来，常与哈卡玛和灰鸦小队同行。": "A machine girl honored as the Sage by the Church of Machina. She can simulate the future, and often travels with Haicma and Gray Raven.",
 "机械体，机械教会的“隐者”。最初是一项实验的管理 AI，七实的第一个好朋友。": "A Mechanoid, the \"Hermit\" of the Church of Machina. She began as the managing AI of an experiment, and was Nanami's first good friend.",
@@ -158,7 +157,6 @@
 "被比安卡消灭": "Eliminated by Bianca",
 "给教堂送物资的年轻士兵，对比安卡友善，后来失踪并被改造。": "A young soldier who brought supplies to the church and was kind to Bianca. He later went missing and was modified.",
 "加百列等升格者追杀的目标，空中花园也在追踪他。": "A target hunted by Gabriel and other Ascendants, and also tracked by Babylonia.",
-"被加百列的机体咬住拖走": "Seized in the jaws of Gabriel's frame and dragged away",
 "芳汀在避难所生下的女儿，后来住进空中花园。": "The daughter Fantine gave birth to in a shelter, who later lived in Babylonia.",
 "诺曼集团的继承人，布偶熊和维多利亚的哥哥。管理会上被架空后找妹妹帮忙。": "Heir to Norman Mining Corp and older brother of Teddy and Victoria. Stripped of real power at a board meeting, he turned to his sister for help.",
 "代号折翼鸟的黑客，言真的女儿，在无菌房里住了二十多年。后来改造成构造体，与布偶熊相约见面。": "A hacker code-named The Unwinged and Yan Zhen's daughter, who lived in a sterile room for over twenty years. She later became a Construct and arranged to meet Teddy.",
@@ -243,7 +241,6 @@
 "不被承认的长官": "Unaccepted Superior",
 "副队长": "Vice-Captain",
 "送物资的士兵": "Supply Soldier",
-"改造他的人": "Modified Him",
 "人类阵线的领袖": "Leader of the Human Front",
 "养育她的爷爷": "Grandfather Who Raised Her",
 "第二个老师": "Second Teacher",
@@ -325,5 +322,8 @@
 "惋惜他的人": "Pitied Him",
 "利用同伴的人": "Used a Companion",
 "曾将她击倒的升格者": "Ascendant Who Felled Her",
-"带走过她的升格者": "Ascendant Who Took Her"
+"原杜衡守城时牺牲，其妻继承“杜衡”之名仍在世": "The original Du Heng died defending the city; his wife inherited the name \"Du Heng\" and is still alive.",
+"被雕像里飞出的黑影咬住拖走，后文仍有出场": "Bitten and dragged away by a dark shadow emerging from the statue; reappears later in the story.",
+"夺走过她的升格者": "Ascendant who took her away",
+"视他为隐患的人": "Saw him as a hidden threat"
 }
