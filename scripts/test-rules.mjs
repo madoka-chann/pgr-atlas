@@ -1,6 +1,7 @@
 // node scripts/test-rules.mjs   rules.mjs 自己的测试：对的不报，错的要报出来
 import assert from 'node:assert/strict';
 import { css, clear, ratio, code, fields, shape, docs, unsaid, ROOM } from './rules.mjs';
+import { ledger, parse } from './corpus/claims.mjs';
 import { commit } from './check-pr.mjs';
 const yes = r => assert.deepEqual(r, []), no = (r, w) => assert.ok(r.some(x => x.includes(w)), `应该提示“${w}”，实际是 ${JSON.stringify(r)}`), none = { size: 0, gap: 0 };
 
@@ -21,4 +22,6 @@ yes(all({})); yes(all({ lat: null, lon: null, sure: 'unknown' })); no(all({ id: 
 
 yes(docs('docs/a.md', '[b](b.md#c) [d](../README.md) [e](https://x.y)', f => ['docs/b.md', 'README.md'].includes(f))); no(docs('docs/a.md', '[b](没了.md)', () => false), '不在了'); no(docs('src/a.mjs', '// 见 docs/没了.md', () => false), '不在了'); no(docs('docs/a.md', 'https://github.com/madoka-chann/pgr-atlas/blob/main/GONE.md)', () => false), '不在了'); no(docs('docs/a.md', '写法见 docs/没了.md', () => false), '不在了'); yes(docs('AGENTS.md', 'a'.repeat(ROOM), () => true)); no(docs('AGENTS.md', 'a'.repeat(ROOM + 1), () => true), '字节');
 const log = 'a1\0fix(data): move kowloon to pearl river estuary\n\x01\nb2\0data: add a place\n\x01\n'; assert.deepEqual(unsaid(log, commit).map(x => x.slice(0, 5)), ['提交 b2']); yes(unsaid('', commit));
+const known = new Map([['fate/a', {}]]), book = o => ledger(parse(typeof o === 'string' ? o : JSON.stringify({ on: 'fate/a', at: 'ZX1:3', quote: '原句', sum: '0123abcd', ...o })), known);
+yes(book({})); yes(book('')); no(book('{坏的'), 'JSON'); no(book({ on: 'fate/b' }), '没有了'); no(book({ at: 'ZX1' }), '行号'); no(book({ quote: '' }), 'quote'); no(book({ quote: '长'.repeat(61) }), '最多 60'); no(book({ sum: '' }), 'cite.mjs'); no(ledger(parse((JSON.stringify({ on: 'fate/a', at: 'ZX1:3', quote: '原句', sum: '0123abcd' }) + '\n').repeat(2)), known), '重复');
 console.log('约定检查的测试通过');

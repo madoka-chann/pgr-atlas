@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './english.mjs';
+import { claims, ledger, parse, LEDGER } from './corpus/claims.mjs';
 
 const HAN = /[\u3400-\u9fff]/;
 
@@ -80,6 +81,8 @@ export function rules(root, files) {
   const read = f => fs.readFileSync(path.join(root, f), 'utf8'), J = n => JSON.parse(read(`public/data/${n}.json`)), have = new Set(files), has = f => have.has(f) || fs.existsSync(path.join(root, f)), bad = [];
   for (const f of files) { if (/^src\/.*\.css$/.test(f)) bad.push(...css(f, read(f))); if (/^src\/.*\.(mjs|jsx)$/.test(f)) bad.push(...code(f, read(f))); if (/\.(md|mjs|jsx|js|py|yml|html)$/.test(f) && f !== 'scripts/rules.mjs' && f !== 'scripts/test-rules.mjs') bad.push(...docs(f, read(f), has)); if (/^public\/looks\/in-.*\.webp$/.test(f) && fs.statSync(path.join(root, f)).size > (f.endsWith('/in-babylonia.webp') ? 91 : 70) * 1024 /* 巴比伦尼亚定规矩以前就超了，重拍时压下来 */) bad.push(`${f} 超过 70 KB，首页会变慢，压小一点`); }
   bad.push(...clear(read('src/shared/shell.css')), ...shape({ earth: J('earth'), other: J('other'), people: J('people'), days: J('days') }));
+  // 七、证据账本：每一行指的结论还在，写法对。引文和原文对不对要有资料库才能查，见 scripts/corpus/verify.mjs
+  if (has(LEDGER)) bad.push(...ledger(parse(read(LEDGER)), claims(Object.fromEntries(['earth', 'other', 'people', 'story', 'days', 'route'].map(n => [n, J(n)])))));
   for (const f of files) { const n = f.match(/^public\/data\/([\w-]+)\.json$/)?.[1]; if (n && !['icons', 'credits'].includes(n)) bad.push(...fields(n, J(n))); }
   return bad;
 }
