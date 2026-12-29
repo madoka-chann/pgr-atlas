@@ -11,11 +11,11 @@ export function title(t) {
   const bad = [];
   if (!t) return ['标题是空的'];
   const m = /^([a-z]+)(?:\(([^)]*)\))?!?: (?=\S)/.exec(t), said = m ? t.slice(m[0].length) : t;
-  if (!m) bad.push('标题开头写“类型(范围): ”，用英文冒号，后面空一格，例如“fix(data): 九龙的位置挪到珠江口”');
+  if (!m) bad.push('标题开头写“类型(范围): ”，用英文冒号，后面空一格，例如“fix(data): move kowloon to pearl river estuary”');
   else { if (!Object.hasOwn(T, m[1])) bad.push(`没有“${m[1]}”这个类型，从这些里选：${list(T)}`); if (m[2] !== undefined && !Object.hasOwn(S, m[2])) bad.push(`没有“${m[2]}”这个范围，从这些里选，或者不写：${list(S)}`); }
-  if (!/\p{Script=Han}/u.test(said)) bad.push('描述用中文写，说清打开网站会看到什么变化，例如“九龙的位置挪到珠江口”');
-  if ([...t].length > 60) bad.push(`标题最多 60 个字，现在 ${[...t].length} 个，细节放到正文里`);
-  if (/^(update|修改|更新|优化|改了点东西|提交)(一下|代码|文件|数据|内容)?$/i.test(said) || /^(更新|修改)\s*[\w./-]+$/.test(said)) bad.push('标题太笼统，看不出改了什么');
+  if (!/[A-Za-z]/.test(said) || /\p{Script=Han}/u.test(said)) bad.push('标题描述必须使用英文（Conventional Commits 规范），例如“fix(data): move kowloon to pearl river estuary”');
+  if ([...t].length > 72) bad.push(`标题最多 72 个字符，现在 ${[...t].length} 个，细节放到正文里`);
+  if (/^(update|fix|change|modify|edit|misc|wip)(\s+[\w./-]+)?$/i.test(said)) bad.push('标题太笼统，看不出改了什么');
   if (/[。.]$/.test(t)) bad.push('标题末尾不用句号');
   return bad;
 }

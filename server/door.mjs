@@ -46,12 +46,12 @@ function collect(f) { const out = path.join(JOBS, f.id, 'out'); try { const r = 
 function sweep() { const t = Date.now(); for (const f of [...all.values()]) { const old = t - (f.end || f.time); if (f.at === 'bad' && old > DAYS || f.at === 'no' && old > 7 * DAYS) drop(f.id); else if (f.at === 'pull' && old > 30 * DAYS) for (const e of EXT) fs.rmSync(path.join(box(f.id), f.lm + e), { force: true }); } for (const n of fs.readdirSync(JOBS)) if (n.endsWith('.new') && t - fs.statSync(path.join(JOBS, n)).mtimeMs > 36e5) fs.rmSync(path.join(JOBS, n), { recursive: true, force: true }); }
 (async () => { for (let i = 0; ; i++) { try { for (const f of [...all.values()]) if (f.at === 'wait') collect(f); if (i % 3600 === 0) sweep(); } catch (e) { console.error(e); } await wait(1000); } })();
 
-const DID = { better: '优化', fix: '修补', make: '整个重做' }, by = f => f.github ? `${f.github}（连到 GitHub）` : f.who || '不署名';
+const DID = { better: '优化', fix: '修补', make: '整个重做' }, ACT = { better: 'improve', fix: 'fix', make: 'rebuild' }, by = f => f.github ? `${f.github}（连到 GitHub）` : f.who || '不署名';
 async function agree(f) {
   const base = await main(true); for (const e of EXT) { const b = await file(base, `public/lm/${f.lm}${e}`); if ((b ? sha256(b) : undefined) !== f.was[e]) throw no(409, '交上来以后，地图上的这座又改过，直接用会盖掉新的。请让他照现在的再改一次'); }
   const d = await data(base), place = placeIn({ earth: JSON.parse(d.earth), other: JSON.parse(d.other), boards: JSON.parse(d.boards) }, f.lm); if (!place) throw no(409, '地图上已经不用这座模型了'); const old = await file(base, 'public/data/credits.json');
   const files = Object.keys(f.now).filter(e => f.now[e] !== f.was[e]).map(e => [`public/lm/${f.lm}${e}`, fs.readFileSync(path.join(box(f.id), f.lm + e))]); files.push(['public/data/credits.json', Buffer.from(sign(old.toString(), f.lm, place, { did: f.did, what: f.what, name: f.who, github: f.github }))]);
-  const title = [...`${f.did === 'fix' ? 'fix' : 'feat'}(models): ${f.name}：${f.what}`].slice(0, 60).join(''), did = `${f.what}。${DID[f.did]}，从地图网页上传，署名：${by(f)}。`;
+  const title = `${f.did === 'fix' ? 'fix' : 'feat'}(models): ${ACT[f.did] || 'update'} ${f.lm} model`.slice(0, 72), did = `${f.name}：${f.what}。${DID[f.did]}，从地图网页上传，署名：${by(f)}。`;
   f.pull = await pull({ base, branch: `model/${f.lm}-${f.id}`, title, files, message: `${title}\n\n${did}\n`, body: sha => `## 改了什么、为什么\n\n${did}\n\n${f.said}\n\n## 验证\n\n自动转换成功，审的人看过前后对比。没有在地图里实际打开。\n\n## 前后对比\n\n[打开能转动的对比](${MAP}swap/?lm=${f.lm}&from=${REPO}@${sha})\n\n![左边现在的，右边改过的](${SELF}/compare/${f.id}.jpg)\n` });
   f.at = 'pull'; f.end = Date.now(); save(f);
 }
