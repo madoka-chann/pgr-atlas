@@ -259,6 +259,16 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .dv-read { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--t2); color: #fff; opacity: .85; pointer-events: auto; } #dive .dv-read svg { font-size: var(--i1); } #dive .dv-read kbd { padding: 0 5px; border: 1px solid; font: inherit; font-size: var(--t1); }
 #dive:has(.lift:not([hidden])) .dv-read kbd { display: none; }
 #dive:has(.keys:not([hidden])) .dv-tale { visibility: hidden; }
+/* 场景内 3D 机关悬浮标：复用战双切角外框，强调色描边与剧情点区分，走近锁定高亮 */
+#dive .dv-mmark { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; display: grid; place-items: center; color: #fff; opacity: calc(.84 * var(--fade, 1)); transition: opacity .25s; will-change: transform; }
+#dive .dv-mmark .shape { fill: rgb(8 10 18 / .45); stroke: var(--acc); stroke-width: 1.8px; }
+#dive .dv-mmark svg:not(.shape) { position: relative; font-size: var(--i1); color: #fff; filter: drop-shadow(0 1px 2px #000); }
+#dive .dv-mmark.dv-dim { opacity: calc(.26 * var(--fade, 1)); }
+#dive .dv-mmark.dv-open { opacity: calc(.48 * var(--fade, 1)); }
+#dive .dv-mmark.dv-lock { opacity: 1; }
+#dive .dv-mmark.dv-lock .shape { fill: rgb(8 10 18 / .72); stroke: #fff; filter: drop-shadow(0 0 6px var(--acc)); }
+#dive .dv-mmark.dv-lock svg:not(.shape) { color: var(--acc); }
+#dive .dv-mmark.dv-busy .shape { animation: beat 1s ease-in-out infinite; }
 /* 门与升降台交互：非侵入式单行轻胶囊，PC 放视线偏右中下，彻底避开底部 Toast */
 #dive .dv-door { position: absolute; left: calc(50% + min(110px, 14vw)); top: 56%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px 0 10px; border-left: 2px solid var(--acc); background: rgb(8 10 18 / .52); color: #fff; white-space: nowrap; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: auto; cursor: pointer; overflow: hidden; transition: transform .12s ease, background .18s ease; animation: come .16s both; }
 #dive .dv-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--acc); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); opacity: .9; }
