@@ -230,7 +230,7 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 [issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
 [discord-group]: https://discord.gg/24hawEmBMs
 [discord]: https://discord.com/users/591918337727004693
-[kit]: https://github.com/madoka-chann/pgr-atlas/releases/tag/models-20261223
+[kit]: https://github.com/madoka-chann/pgr-atlas/releases/tag/models-20261227
 [kit-cn]: https://pan.quark.cn/s/d4e688324bd0
 [commits]: https://github.com/madoka-chann/pgr-atlas/commits/main
 [check]: https://github.com/madoka-chann/pgr-atlas/actions/workflows/check.yml
