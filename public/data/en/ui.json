@@ -944,5 +944,16 @@
 "大家标了 {0} 处": "Marked in {0|spot|spots}",
 "还没有位置": "No location yet",
 "投好了，够 3 票就放进{0}": "Vote cast. At 3 votes it goes inside {0}",
-"这两处互相放进对方里面，票多的那边算": "These two are voted inside each other; the one with more votes counts"
+"这两处互相放进对方里面，票多的那边算": "These two are voted inside each other; the one with more votes counts",
+"开门": "Open door",
+"关门": "Close door",
+"请先离开门口再关门": "Step out of the doorway to close",
+"穿墙飞行中": "Noclip Flying",
+"飞的时候，开关穿墙模式": "Toggle noclip while flying",
+"穿墙": "Noclip",
+"飞的时候点一下，开关穿墙模式": "Tap while flying to toggle noclip",
+"启动升降台": "Activate platform",
+"复位升降台": "Return platform",
+"走近门或升降台时，开关或启动": "Operate door or platform nearby",
+"关闭穿墙": "Noclip off"
 }

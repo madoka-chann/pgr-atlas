@@ -259,6 +259,33 @@ body.dive > #ink { cursor: default; touch-action: none; }
 #dive .dv-read { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--t2); color: #fff; opacity: .85; pointer-events: auto; } #dive .dv-read svg { font-size: var(--i1); } #dive .dv-read kbd { padding: 0 5px; border: 1px solid; font: inherit; font-size: var(--t1); }
 #dive:has(.lift:not([hidden])) .dv-read kbd { display: none; }
 #dive:has(.keys:not([hidden])) .dv-tale { visibility: hidden; }
+/* 门与升降台交互：非侵入式单行轻胶囊，PC 放视线偏右中下，彻底避开底部 Toast */
+#dive .dv-door { position: absolute; left: calc(50% + min(110px, 14vw)); top: 56%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px 0 10px; border-left: 2px solid var(--acc); background: rgb(8 10 18 / .52); color: #fff; white-space: nowrap; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: auto; cursor: pointer; overflow: hidden; transition: transform .12s ease, background .18s ease; animation: come .16s both; }
+#dive .dv-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--acc); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); opacity: .9; }
+#dive .dv-door[hidden] { display: none; }
+#dive .dv-door kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid rgb(255 255 255 / .6); background: rgb(255 255 255 / .08); color: #fff; font: 700 var(--t2)/1 "PGR Bold", "PingFang SC", "Microsoft YaHei", sans-serif; transition: background .12s ease, border-color .12s ease; }
+#dive .dv-door svg { flex: none; font-size: var(--i2); color: var(--acc); }
+#dive .dv-door b { font: 400 var(--t3)/1.2 "PGR Bold", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+#dive .dv-door:hover { background: rgb(8 10 18 / .68); }
+#dive .dv-door.busy { background: rgb(8 10 18 / .66); }
+#dive .dv-door.hit, #dive .dv-door:active { transform: translateY(-50%) scale(.96); }
+#dive .dv-door.hit kbd, #dive .dv-door:active kbd { background: var(--acc); border-color: var(--acc); color: #0a0b0d; text-shadow: none; }
+/* 触屏上放在右侧升降键上方，方便右手大拇指点按，不挡中间也不压底部提示 */
+#dive:has(.lift:not([hidden])) .dv-door { left: auto; right: max(18px, env(safe-area-inset-right)); top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 204px); transform: none; }
+#dive:has(.lift:not([hidden])) .dv-door.hit, #dive:has(.lift:not([hidden])) .dv-door:active { transform: scale(.96); }
+/* 飞行状态与穿墙开关：合并进顶部状态胶囊，和 .gauge 同风格，完全不占底部 */
+#dive .dv-ghost { position: absolute; left: 50%; top: max(22px, env(safe-area-inset-top)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 12px; background: rgb(8 10 18 / .5); color: #fff; white-space: nowrap; text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: auto; cursor: pointer; transition: background .18s ease, box-shadow .18s ease; animation: come .18s both; }
+#dive .dv-ghost[hidden] { display: none; }
+#dive:has(.fh-bar:not([hidden])) .dv-ghost { margin-top: 48px; }
+#dive:has(.dv-ghost:not([hidden])) .gauge { top: calc(max(22px, env(safe-area-inset-top)) + 40px); }
+#dive .dv-ghost svg { flex: none; font-size: var(--i2); color: var(--acc); }
+#dive .dv-ghost b { font-weight: 400; font-size: var(--t3); }
+#dive .dv-ghost em { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; padding-left: 10px; border-left: 1px solid rgb(255 255 255 / .22); font-style: normal; font-size: var(--t2); color: rgb(255 255 255 / .8); }
+#dive .dv-ghost kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid rgb(255 255 255 / .5); font: inherit; font-size: var(--t1); line-height: 1; }
+#dive .dv-ghost:hover { background: rgb(8 10 18 / .68); }
+#dive .dv-ghost.on { background: rgb(8 10 18 / .66); box-shadow: inset 0 -2px var(--acc); }
+#dive .dv-ghost.on em { color: var(--acc); }
+#dive .dv-ghost.on kbd { border-color: var(--acc); color: var(--acc); }
 #dive .dv-switch { margin: 12px 8px 0 0; min-height: 44px; padding: 0 16px; background: var(--s-hover); font-size: var(--t3); }
 /* 矮屏：剧情小卡让开右边的升、降 */
 @media (max-height: 560px) { #dive:has(.lift:not([hidden])) .dv-tale { right: calc(max(18px, env(safe-area-inset-right)) + 96px); }

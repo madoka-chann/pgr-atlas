@@ -28,7 +28,7 @@ import { wide, fovOf, SHAPE, half } from './view.mjs';
 import { createElement } from 'react';
 import { mount } from '../shared/ui.jsx';
 import { full, el, icon, input, tr } from '../shared/shell.mjs';
-import { Say, Big, Gauge, Keys } from './panel.jsx';
+import { Say, Big, Gauge, Keys, Door, Ghost } from './panel.jsx';
 import { WALK as MOVE, ACT } from '../shared/keys.mjs';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WALK = 3.6, RUN = 8.5, SOAR = 2.5, DOUBLE = 350, SWIPE = 1.15, FLICK = 1.7, LOOK = 1.553, STICK = 44, KNOB = 30, RIM = 74, NEAR = 5, GLASS = 2.6, REST = 3500; // SOAR：飞比走快几倍；DOUBLE：两下隔多久以内算连按；SWIPE：景物比手指多走一点；FLICK：甩得最快时再多转几倍；STICK：手指推多远算推满；KNOB：圆钮最多离圆心多远，再远就出圆圈了；RIM：圆心离屏幕边至少多远；NEAR：最多放大几倍；GLASS：按住 C 再放大几倍；REST：几毫秒没动，角落的按钮变淡
 export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {}, name = () => '' }) {
@@ -42,7 +42,7 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   let pads = new Map(), walk = null, pinch = null, z = 1, open = false, back = false, tipT = 0, tapped = 0, unlocked = -1e9, told = false, stuck = 0, hinted = -1e9, wheelT = 0, carry = true, stir = 0, hopAt = -1e9, sinkAt = -1e9, flew = null, taught = false, dip = 0, sank = 0, fell = 0, locks = 0;
   page.tip = mount(tip);
   // 引导。手机上指着按键；电脑上第一步放画面中间，别的放底下，除了两个按钮都不接点击，点在字上也是点画面。area：上面的按钮以下、最高的按键以上那块空地，“拖动画面”在这里演。剧情点不在画面里时短话放底下
-  const spanOf = s => { const e = ui.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; }, hand = point({ box: ui, walls: '.hop, .sink, .stick, .back, .corner, .dv-tale, .tip.on, .fh-bar', edge: () => ({ left: spanOf('.back')?.left, right: spanOf('.corner')?.right }), miss: () => tour.lost(),
+  const spanOf = s => { const e = ui.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; }, hand = point({ box: ui, walls: '.hop, .sink, .stick, .back, .corner, .dv-tale, .dv-ghost, .tip.on, .fh-bar', edge: () => ({ left: spanOf('.back')?.left, right: spanOf('.corner')?.right }), miss: () => tour.lost(),
     area() { const top = spanOf('.corner')?.bottom ?? 0, low = Math.min(innerHeight, ...['.hop', '.sink', '.stick'].map(s => spanOf(s)?.top ?? innerHeight)), w = innerWidth * .36, y = low - top > 90 ? (top + low) / 2 + 16 : innerHeight * .4; return { left: innerWidth / 2 - w / 2, right: innerWidth / 2 + w / 2, top: y - 23, bottom: y + 23, width: w, height: 46 }; } });
   const tour = guide({ here: to => !!spanOf(`[data-guide="${to}"]`), ok: hand.ok, hide: hand.hide, show: (s, count, last) => hand.show({ ...s[3] || { spot: s[0] === 'lock' ? 'mid' : 'low', sign: s[1], short: s[2] }, or: s[3]?.to === 'mark' ? 'low' : '', count, last, enter: !s[3], next: () => tour.next(), skip: () => tour.stop() }) });
   // 引导在屏幕上时，顶上的按钮和会打开东西的键都不管用，只让提示闪一下；离开关卡照常
@@ -52,6 +52,52 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   const big = el('div', 'dv-call'); mount(big).draw(createElement(Big, { sign: 'cursor-click', text: '点击鼠标，沉浸式查看' })); big.setAttribute('role', 'status'); ui.append(big); let bigT = 0, after = null;
   const call = (s = 5, then = null) => { clearTimeout(bigT); after = then; big.classList.add('on'); bigT = setTimeout(uncall, s * 1000); }, uncall = () => { clearTimeout(bigT); if (!big.classList.contains('on')) return; big.classList.remove('on'); const f = after; after = null; if (R.on) f?.(); };
   const tale = story({ ui, onopen: () => { buzz(8); tour.did('tale'); onsheet(true); } });
+  // 可开关的门与升降台：走近或站上去时弹出按钮，电脑按 F、手机点一下就能操作（优先瞄准视线方向，带运行进度与按压反馈）
+  const doorBtn = el('button', 'dv-door'); doorBtn.hidden = true; ui.append(doorBtn); page.door = mount(doorBtn); let nearDoor = null, doorShown = '', doorPulse = 0;
+  const doorHit = eye => {
+    const s = R.body?.solid; if (!s) return null;
+    const fx = -Math.sin(R.yaw), fz = -Math.cos(R.yaw);
+    let best = null, bs = 4.2;
+    const pick = (item, g, mx, my, mz, yTopPad) => {
+      const nx = clamp(eye.x, g[0] + mx, g[1] + mx), nz = clamp(eye.z, g[4] + mz, g[5] + mz);
+      const dist = Math.hypot(nx - eye.x, nz - eye.z);
+      if (dist >= 3.8 || eye.y <= g[2] + my - 1.5 || eye.y >= g[3] + my + yTopPad) return;
+      const cx = (g[0] + g[1]) * .5 + mx - eye.x, cz = (g[4] + g[5]) * .5 + mz - eye.z, cl = Math.hypot(cx, cz) || 1;
+      const aim = Math.max(0, (cx * fx + cz * fz) / cl);
+      const score = dist - aim * 1.1 - (item === nearDoor ? .25 : 0);
+      if (score < bs) { bs = score; best = item; }
+    };
+    for (const d of s.doors || []) pick(d, d.box, 0, 0, 0, 1.2);
+    for (const l of s.lifts || []) pick(l, l.box, l.move.x, l.move.y, l.move.z, 3);
+    return best;
+  };
+  const drawDoor = () => {
+    const show = !!(nearDoor && R.on && !open && !shot.on && !fit.on && !tour.on);
+    if (doorBtn.hidden === show) doorBtn.hidden = !show;
+    if (!show) return;
+    const lift = 'top' in nearDoor, moving = nearDoor.p > .01 && nearDoor.p < .99;
+    doorBtn.style.setProperty('--p', nearDoor.p.toFixed(3));
+    doorBtn.classList.toggle('busy', moving);
+    doorBtn.classList.toggle('open', !!nearDoor.open);
+    const key = `${+lift}|${+nearDoor.open}|${+input.touch}`;
+    if (key === doorShown) return;
+    doorShown = key;
+    page.door.draw(createElement(Door, { open: nearDoor.open, touch: input.touch, lift }));
+  };
+  const toggleDoor = () => {
+    const d = nearDoor; if (!d) return;
+    if (!('top' in d) && d.open) { const e = R.body.eye, g = d.box; if (e.x > g[0] - .35 && e.x < g[1] + .35 && e.z > g[4] - .35 && e.z < g[5] + .35 && e.y > g[2] - .5 && e.y < g[3] + .5) { say('请先离开门口再关门', 2); return; } }
+    d.open = !d.open; buzz(10);
+    doorBtn.classList.remove('hit'); void doorBtn.offsetWidth; doorBtn.classList.add('hit');
+    clearTimeout(doorPulse); doorPulse = setTimeout(() => doorBtn.classList.remove('hit'), 180);
+    drawDoor();
+  };
+  doorBtn.addEventListener('click', e => { e.stopPropagation(); toggleDoor(); });
+  // 飞行状态与穿墙开关：飞起来时停在顶部状态区，按 G 或点一下切换
+  const ghostBtn = el('button', 'dv-ghost'); ghostBtn.hidden = true; ui.append(ghostBtn); page.ghost = mount(ghostBtn); let ghostShown = '';
+  const drawGhost = () => { const b = R.body, show = !!(b?.fly && R.on && !open && !shot.on && !fit.on && !tour.on); if (ghostBtn.hidden === show) ghostBtn.hidden = !show; if (!show) return; const on = !!b.ghost; ghostBtn.classList.toggle('on', on); ghostBtn.setAttribute('aria-pressed', String(on)); const key = `${+on}|${+input.touch}`; if (key === ghostShown) return; ghostShown = key; page.ghost.draw(createElement(Ghost, { on, touch: input.touch })); };
+  const toggleGhost = () => { const b = R.body; if (!b) return; if (!b.fly) fly(true); b.ghost = !b.ghost; buzz(10); drawGhost(); dress(); };
+  ghostBtn.addEventListener('click', e => { e.stopPropagation(); toggleGhost(); });
   let span = 1; const base = () => wide(c.clientWidth / c.clientHeight) * span; // span：画质面板里调的视野，慢慢变过去
   const say = (t, s = 6) => { tip.classList.remove('ok'); page.tip.draw(createElement(Say, { parts: [t].flat().map(q => Array.isArray(q) ? q : [null, q]) })); tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), s * 1000); }, hush = () => { clearTimeout(tipT); tip.classList.remove('on'); };
   // 最小缩到多小看屏幕形状：横着看最多 120 度，再大就变形了
@@ -120,8 +166,8 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
   document.addEventListener('pointerlockchange', () => { mouse.clear(); if (R.locked) { pads.clear(); uncall(); tour.did('lock'); if (!tour.on && !locks++) say([['lock-simple', '鼠标锁定了，按 L 或 Esc 松开']], 2.5); } else if (R.on) { unlocked = performance.now(); hush(); } beckon(); });
   addEventListener('keydown', e => { if (!R.on || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code, own = document.activeElement?.closest?.('#dive button');
     if (look.on && look.bar.contains(document.activeElement) && /^(Arrow|Home|End|Page|Enter|Space)/.test(k)) { e.stopImmediatePropagation(); return; } if (k === 'Tab' || /^F\d/.test(k) || own && (k === 'Enter' || k === 'Space')) { e.stopImmediatePropagation(); return; } eat(e); if (e.repeat) return;
-    const act = ACT.get(k), g = led(); if (g && (k === 'Enter' || k === 'NumpadEnter')) { g.next(); return; } if (g && act === 'esc' && !R.locked) { if (performance.now() - unlocked > 250) g.skip(); return; } if (g && /^(help|photo|snap|read|full)$/.test(act)) { g.nudge(); return; }
-    if (act === 'esc') { if (fit.on) fit.set(false); else if (look.on) look.set(false); else if (shot.on) shot.set(false); else if (open) sheet(false, false); else if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (act === 'help') { shot.set(false); sheet(!open); } else if (act === 'photo') shot.set(!shot.on); else if (act === 'snap') shot.snap(); else if (act === 'read') tale.read(); else if (act === 'lock') { if (R.locked) unlock(); else if (input.mouse && !open && !shot.on && !look.on) lock(); } else if (act === 'full') { if (full.can) full.toggle(); } else if (act && !open && !fit.on) { uncall(); R.held.add(k); if (act === 'jump') leap(); } }, { capture: true });
+    const act = ACT.get(k), g = led(); if (g && (k === 'Enter' || k === 'NumpadEnter')) { g.next(); return; } if (g && act === 'esc' && !R.locked) { if (performance.now() - unlocked > 250) g.skip(); return; } if (g && /^(help|photo|snap|read|door|ghost|full)$/.test(act)) { g.nudge(); return; }
+    if (act === 'esc') { if (fit.on) fit.set(false); else if (look.on) look.set(false); else if (shot.on) shot.set(false); else if (open) sheet(false, false); else if (R.locked) unlock(); else if (performance.now() - unlocked > 250) exit(); } else if (act === 'help') { shot.set(false); sheet(!open); } else if (act === 'photo') shot.set(!shot.on); else if (act === 'snap') shot.snap(); else if (act === 'read') tale.read(); else if (act === 'door') toggleDoor(); else if (act === 'ghost') toggleGhost(); else if (act === 'lock') { if (R.locked) unlock(); else if (input.mouse && !open && !shot.on && !look.on) lock(); } else if (act === 'full') { if (full.can) full.toggle(); } else if (act && !open && !fit.on) { uncall(); R.held.add(k); if (act === 'jump') leap(); } }, { capture: true });
   addEventListener('keyup', e => { R.held.delete(e.code); if (ACT.get(e.code) === 'run') for (const k of [...R.held]) if (ACT.get(k) === 'run') R.held.delete(k); if (R.on) e.stopImmediatePropagation(); }, { capture: true });
   // 屏幕横竖一换，按着的位置都不作数了，全部松开。浏览器的顶栏收起、出来不算
   let flat = null, was = ''; const turned = () => { const n = c.clientWidth + ',' + c.clientHeight; if (n === was) return; was = n; fit.apply(); const f = c.clientWidth > c.clientHeight; if (f === flat) return; if (flat !== null) { for (const p of pads.values()) p.dead = true; walk = pinch = null; idle(); } flat = f; };
@@ -134,19 +180,19 @@ export function roam({ c, ui, Q, tools, height, exit, sheet: onsheet = () => {},
       if (R.body.fly && R.lifts) { const o = document.elementFromPoint(at.x, at.y)?.closest('.lift button'); if (o && !o.classList.contains('on')) { hop.classList.toggle('on', o === hop); sink.classList.toggle('on', o === sink); R.lifts = o === hop ? 1 : -1; buzz(8); } } });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (at?.id === e.pointerId) off(); }); b.oncontextmenu = e => e.preventDefault(); }
   // 右边一直是这两个键。竖着是上下两个，横着是一个大按键斜着切成两半，右上是跳，左下是降。起飞、落地只有跳那个变成升，降不变（Alan 2026-12-27 画图定的）
-  const dress = () => { const f = R.body.fly; if (f === flew) return; flew = f; lift.classList.toggle('fly', f); hop.setAttribute('aria-label', tr(f ? '上升' : '跳')); if (input.mouse) { if (f) read('bird', tr('飞行中'), 0); else gauge.classList.remove('on'); } };
+  const dress = () => { const b = R.body, f = b.fly, g = b.ghost, s = `${+f}|${+g}`; if (s === flew) return; flew = s; lift.classList.toggle('fly', f); hop.setAttribute('aria-label', tr(f ? '上升' : '跳')); };
   const turn90 = tilt(ui); // 手机上先提转屏幕，收起以后才开始引导，再做 f
   R.tilt = f => { const go = () => { if (!R.on) return; if (!tour.on) lead(); f(); }; if (!(input.touch && turn90.show(go))) go(); };
   const lead = () => tour.start(input.touch ? 'touch' : 'pc', untold());
   let tales = []; const untold = () => [...tales.length && !tale.off ? [] : ['tale'], ...c.requestPointerLock ? [] : ['lock']];
   // list：这里发生过的事，给剧情点用
   R.start = (solid, at, yaw, pitch, spec, list = []) => { release(); shot.set(false); tales = list; tale.start(list, new Body(solid, spec).put(at.x, at.y, at.z), yaw); R.on = true; stir = performance.now(); wheelT = spec.wheel ?? -1e9; carry = true; told = false; open = back = false; keys.hidden = true; stuck = 0; hinted = -1e9; R.body = new Body(solid, spec); R.body.put(at.x, at.y, at.z); R.yaw = yaw; R.pitch = pitch; R.fov = fovOf(c.clientWidth / c.clientHeight); R.zoom = z = 1; span = 1; hopAt = sinkAt = -1e9; flew = null; taught = false; dress(); if (Q.fell) say('上次画质调得太高，这台设备没撑住，已经换回自动', 6); idle(); lift.hidden = !input.touch; document.activeElement?.blur?.(); dip = sank = fell = 0; if (!input.touch) { if (tour.due) lead(); else call(4); } beckon(); };
-  R.stop = () => { aim.hide(); fit.set(false); look.set(false); turn90.stop(); tour.stop(); R.on = open = false; uncall(); shot.set(false); tale.stop(); held = false; gauge.hidden = true; c.style.cursor = ''; keys.hidden = true; fade(); release(); hush(); unlock(); beckon(); lift.hidden = stick.hidden = true; };
+  R.stop = () => { aim.hide(); fit.set(false); look.set(false); turn90.stop(); tour.stop(); R.on = open = false; uncall(); shot.set(false); tale.stop(); nearDoor = null; doorShown = ''; doorBtn.hidden = true; ghostShown = ''; ghostBtn.hidden = true; held = false; gauge.hidden = true; c.style.cursor = ''; keys.hidden = true; fade(); release(); hush(); unlock(); beckon(); lift.hidden = stick.hidden = true; };
   const holds = n => [...R.held].some(k => ACT.get(k) === n);
   R.frame = dt => { turned(); beckon(); fade(); const b = R.body; let x = 0, y = 0, rise = R.lifts > 0 && !b.fly ? 0 : R.lifts, fast = false, glass = 1; for (const k of R.held) { const a = ACT.get(k); if (a === 'walk') { x += MOVE[k][0]; y += MOVE[k][1]; } else if (a === 'rise' || a === 'jump' && b.fly) rise++; else if (a === 'sink') rise--; else if (a === 'run') fast = true; else if (a === 'zoom') glass = GLASS; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (walk) { x += walk.x; y += walk.y; fast ||= walk.run; }
     span += (Q.wide - span) * (1 - Math.exp(-dt * 7)); const s = (fast ? RUN : WALK) * (b.fly ? SOAR : 1), sn = Math.sin(R.yaw), cs = Math.cos(R.yaw); wish.set((x * cs - y * sn) * s, 0, (-x * sn - y * cs) * s); b.fast = fast;
     q.setFromEuler(E.set(R.pitch, R.yaw, 0));
-    const air = b.air, vy = b.v.y; b.step(dt, wish, clamp(rise, -1, 1)); fell = air ? Math.min(fell, vy) : 0; if (air && !b.air && !b.fly && fell < -3) { sank = calm.matches ? 0 : Math.min(.09, -fell * .009); buzz(10); fell = 0; } sank *= Math.exp(-dt * 9); dip += (sank - dip) * (1 - Math.exp(-dt * 30)); aim.frame(dt); tour.frame(dt, b.eye, R.yaw, R.pitch, b.fly, { walk: x || y, run: fast && (x || y), rise: b.fly && (holds('rise') || R.lifts > 0), sink: b.fly && (holds('sink') || R.lifts < 0) }); hand.frame(); if (dt > 0) nudge(b, dt, wish.length(), rise); z *= Math.pow(Math.max(least(), Math.min(R.zoom * glass, NEAR * 1.6)) / z, 1 - Math.exp(-dt * 14)); R.fov = Math.atan(base() / z) * 360 / Math.PI; dress(); tale.frame(b.eye, q, R.fov, c.clientWidth, c.clientHeight, b.solid); shot.frame(); };
+    const air = b.air, vy = b.v.y; b.step(dt, wish, clamp(rise, -1, 1)); if (!b.fly && b.ghost) b.ghost = false; fell = air ? Math.min(fell, vy) : 0; if (air && !b.air && !b.fly && fell < -3) { sank = calm.matches ? 0 : Math.min(.09, -fell * .009); buzz(10); fell = 0; } sank *= Math.exp(-dt * 9); dip += (sank - dip) * (1 - Math.exp(-dt * 30)); aim.frame(dt); tour.frame(dt, b.eye, R.yaw, R.pitch, b.fly, { walk: x || y, run: fast && (x || y), rise: b.fly && (holds('rise') || R.lifts > 0), sink: b.fly && (holds('sink') || R.lifts < 0) }); hand.frame(); if (dt > 0) nudge(b, dt, wish.length(), rise); z *= Math.pow(Math.max(least(), Math.min(R.zoom * glass, NEAR * 1.6)) / z, 1 - Math.exp(-dt * 14)); R.fov = Math.atan(base() / z) * 360 / Math.PI; dress(); tale.frame(b.eye, q, R.fov, c.clientWidth, c.clientHeight, b.solid); nearDoor = doorHit(b.eye); drawDoor(); drawGhost(); shot.frame(); };
   tops(); return R;
 }
 export { EYE };

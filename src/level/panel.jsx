@@ -25,6 +25,15 @@ export function Keys({ touch, tale, reversed, act }) {
 // 剧情小卡
 export const Tale = ({ t }) => <><small>{tr(t.eye)}</small><b>{tr(t.title)}</b>{t.text && <p>{tr(t.text)}</p>}{(t.lines || []).map(([who, say], i) => <p key={i}><i>{tr(who)}</i>{tr(say)}</p>)}{t.node && <Read className="dv-read" n={t.node}><span>{tr('去读这一章的剧情')}</span><kbd>R</kbd></Read>}</>;
 
+// 走近可开关门或升降台时的非侵入式交互提示
+export const Door = ({ open, touch, lift }) => {
+  const sign = lift ? (open ? 'caret-double-down' : 'caret-double-up') : (open ? 'lock-simple' : 'lock-simple-open');
+  const label = lift ? (open ? '复位升降台' : '启动升降台') : (open ? '关门' : '开门');
+  return <>{!touch && <kbd>F</kbd>}<Icon name={sign} /><b>{tr(label)}</b></>;
+};
+// 飞行时的顶部状态与穿墙开关胶囊
+export const Ghost = ({ on, touch }) => <><Icon name="bird" /><b>{tr(on ? '穿墙飞行中' : '飞行中')}</b><em>{!touch && <kbd>G</kbd>}{tr(on ? '关闭穿墙' : '穿墙')}</em></>;
+
 // 拍照底下那条
 export const PhotoBar = ({ close, snap, onInput }) => <><Btn className="dv-close" label={tr('退出拍照')} onClick={close}><Icon name="x" /></Btn><label><Icon name="minus" /><input type="range" min={0} max={1} step={.001} defaultValue={0} aria-label={tr('远近')} onInput={onInput} /><Icon name="plus" /></label>
   <Btn className="dv-shut" label={tr('拍一张')} onClick={snap}><svg className="shape" viewBox="0 0 100 100" aria-hidden="true"><path d={OUTLINE} /></svg><Icon name="camera" /></Btn></>;
