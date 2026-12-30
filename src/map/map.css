@@ -213,7 +213,21 @@ body.dive > #ink { cursor: default; touch-action: none; }
 .dv-say button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; font-size: var(--t3); color: var(--s-soft); white-space: nowrap; pointer-events: auto; cursor: pointer; } .dv-say .dv-skip:hover { color: var(--s-ink); } .dv-say .dv-next { padding: 0 16px; background: var(--main); color: var(--main-ink); } .dv-say:not(.dv-keys) .dv-next:focus-visible { outline: none; } .dv-say kbd { font: inherit; font-size: var(--t2); opacity: .75; }
 .dv-round { position: absolute; left: 0; top: 0; pointer-events: none; border: 2px solid var(--acc); box-sizing: border-box; } .dv-round::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--acc); animation: dv-beat 1.6s var(--ease) infinite; }
 .dv-wall { position: fixed; inset: 0; z-index: 9; touch-action: none; } body > :is(.dv-say, .dv-round) { position: fixed; z-index: 10; } body > .dv-finger { display: none; } .dv-nudge { animation: dv-nudge .35s var(--ease); } @keyframes dv-nudge { 40% { scale: 1.04; box-shadow: 0 0 0 3px var(--acc); } }
-#dive .dv-say { background: rgb(8 10 18 / .72); color: #fff; } #dive .dv-say :is(small, .dv-skip) { color: #dfe4ee; } #dive .dv-say .dv-next { background: #fff; color: #0a0b0d; }
+#dive .dv-say { background: rgb(8 10 18 / .78); color: #fff; backdrop-filter: blur(8px); } #dive .dv-say :is(small, .dv-skip) { color: #dfe4ee; } #dive .dv-say .dv-next { background: #fff; color: #0a0b0d; }
+/* 关卡内边做边学 HUD：键帽、实时按住进度条、完成打勾光效，无大号“下一步”遮挡 */
+#dive .dv-say.dv-act { padding: 10px 12px 12px 12px; row-gap: 4px; overflow: hidden; box-shadow: 0 8px 24px rgb(0 0 0 / .36); transition: border-color .2s, box-shadow .2s; }
+#dive .dv-say.dv-act.dv-active { border-left-color: #7df9ff; box-shadow: 0 8px 24px rgb(0 0 0 / .42), 0 0 0 1px rgb(125 249 255 / .35); }
+#dive .dv-say.dv-act.dv-ok { border-left-color: #34d399; } #dive .dv-say.dv-act.dv-ok > svg { color: #34d399; animation: dv-pop .32s var(--ease); }
+#dive .dv-caps { grid-column: 2; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+#dive .dv-cap { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border: 1px solid rgb(255 255 255 / .34); border-bottom-width: 2px; border-radius: 4px; background: rgb(255 255 255 / .12); color: #fff; font: 600 12px/1 var(--mono, ui-monospace, monospace); opacity: 1; transition: background .15s, border-color .15s, transform .15s; }
+#dive .dv-mul { font: 600 12px/1 var(--mono, ui-monospace, monospace); color: var(--acc); opacity: .95; }
+#dive .dv-say.dv-active .dv-cap { background: var(--acc); border-color: #fff; color: #080a12; transform: translateY(1px); }
+#dive .dv-say.dv-ok .dv-cap { background: rgb(52 211 153 / .22); border-color: #34d399; color: #a7f3d0; }
+#dive .dv-steps.dv-lite { margin-top: 2px; justify-content: space-between; } #dive .dv-steps.dv-lite .dv-skip { min-height: 28px; min-width: auto; padding: 2px 6px; font-size: var(--t2); opacity: .78; } #dive .dv-steps.dv-lite .dv-skip:hover { opacity: 1; color: #fff; }
+#dive .dv-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .14); pointer-events: none; }
+#dive .dv-prog::after { content: ""; display: block; height: 100%; background: var(--acc); transform-origin: left center; transform: scaleX(var(--p, 0)); transition: transform .08s linear, background .2s; }
+#dive .dv-say.dv-ok .dv-prog::after { background: #34d399; }
+@keyframes dv-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.22); } 100% { transform: scale(1); } }
 /* 电脑上的引导：第一步放画面中间，大一号；别的放底下，让出普通提示那一条 */
 #dive .dv-center { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px 16px; max-width: calc(100vw - 48px); } #dive .dv-center .dv-text { font-size: clamp(22px, 1.7vw, 36px); } #dive .dv-center > svg { font-size: clamp(32px, 2.6vw, 54px); } #dive .dv-low { left: 50%; top: auto; bottom: calc(max(7%, env(safe-area-inset-bottom)) + 52px); transform: translateX(-50%); }
 @media (max-aspect-ratio: 1) { #dive:has(.lift:not([hidden])) .dv-low { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 314px); } }
