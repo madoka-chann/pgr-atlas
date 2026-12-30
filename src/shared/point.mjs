@@ -1,5 +1,5 @@
-// 指引：让真正的按键自己亮、自己演示一遍，旁边一句短话和“下一步”“跳过”。地图的引导、关卡里的引导、指着“设置”的那一句都用它，别处要指按钮也用它。
-//   规矩全站一样，写死了（Alan 2026-12-28 定的）：出现以后一直留着，只有点“下一步”或“跳过”才变，最后一步写“完成”。不会自己换、自己收，做到了也只打个勾。
+// 指引：让真正的按键自己亮、自己演示一遍，旁边一句短话。地图的引导、关卡里的引导、指着“设置”的那一句都用它，别处要指按钮也用它。
+//   两种形态：给了 next 时带“下一步/完成”和“跳过”（地图、设置指引用）；不给 next 时是关卡内“边做边学”HUD，带键帽、实时进度条与“跳过”，做到后打勾自动切下一步。
 //   要指的元素写上 data-guide="名字"，这里只记名字，不记坐标：每帧现找一次，量它真正在哪、多大，所以换了位置、自定义过键位、转了屏幕、重画过都对得上。做法和 Floating UI 的逐帧 autoUpdate、flip、shift 一样。
 //   短话先放上方，放不下或者会挡住 walls 里的东西，就换下方、左边、右边；左右超出屏幕的往里收。
 //   show 里写 under: true 就先试下方，再试上方、左边、右边；dodge() 返回一个框，短话也不压它。指着地图上的地点时用，名字常在上方
@@ -10,29 +10,36 @@
 import { el, icon, tr } from '../shared/shell.mjs';
 const GAP = 8, SOON = 350, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); // SOON：刚换上来这么多毫秒里，再按“下一步”不算，免得连点时一口气跳过好几步
 export function point({ box, walls = '', edge = () => null, area = () => null, miss = () => {}, ring: rung = false, modal = false }) {
-  const say = el('div', 'dv-say'), ring = rung && el('i', 'dv-round'), wall = modal && el('div', 'dv-wall'), dot = el('div', 'dv-finger', el('i'), el('b')), at = n => `[data-guide="${n}"]`; let now = null, aim = null, back = null, since = 0; say.setAttribute('role', modal ? 'dialog' : 'status'); if (modal) say.setAttribute('aria-modal', 'true'); dot.setAttribute('aria-hidden', 'true'); say.hidden = dot.hidden = true; for (const e of [wall, ring]) if (e) { e.hidden = true; box.append(e); } box.append(dot, say);
+  const say = el('div', 'dv-say'), ring = rung && el('i', 'dv-round'), wall = modal && el('div', 'dv-wall'), dot = el('div', 'dv-finger', el('i'), el('b')), at = n => `[data-guide="${n}"]`; let now = null, aim = null, back = null, since = 0, progBar = null; say.setAttribute('role', modal ? 'dialog' : 'status'); if (modal) say.setAttribute('aria-modal', 'true'); dot.setAttribute('aria-hidden', 'true'); say.hidden = dot.hidden = true; for (const e of [wall, ring]) if (e) { e.hidden = true; box.append(e); } box.append(dot, say);
   const rect = e => { const r = e?.checkVisibility({ visibilityProperty: true }) ? e.getBoundingClientRect() : null; return r?.width ? r : null; }, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
   // 同一种东西有好几个时（剧情点），指离画面正中最近的那个
   const find = s => { const all = [...box.querySelectorAll(at(s))].map(e => [e, rect(e)]).filter(([, r]) => r && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight), far = ([, r]) => Math.abs(r.left + r.right - innerWidth); return all.sort((a, b) => far(a) - far(b))[0]; };
   const press = (name, c, f, key) => { const b = el('button', c, name); b.type = 'button'; if (key) b.append(el('kbd', '', key)); b.addEventListener('click', f); return b; };
   const clear = () => { aim?.classList.remove('dv-aim'); aim = null; }, keys = e => { if (P.up) P.key(e); };
-  const cover = v => { if (!modal) return; wall.hidden = !v; if (v && !say.contains(document.activeElement)) { back ||= document.activeElement; say.querySelector('.dv-next').focus({ preventScroll: true }); } };
+  const cover = v => { if (!modal) return; wall.hidden = !v; if (v && !say.contains(document.activeElement)) { back ||= document.activeElement; say.querySelector('.dv-next')?.focus({ preventScroll: true }); } };
   const P = {
     get on() { return !!now; }, get up() { return !!now && !say.hidden; }, // on：轮到它说；up：真的在屏幕上
     // to：指着谁（data-guide 的名字），空的就是画面本身，画布上的东西给一个返回框的函数；spot：不指东西，放中间 mid 或底下 low；or：要指的不在屏幕上时放哪；act：怎么演；sign：短话前面的图标
-    // short：短话，两句的跟着动作轮流出；note：底下一行小字；count：第几步；last：最后一步；enter：按钮上写出 Enter；next、skip：两个按钮做什么。count、note 是已经翻好的
-    show({ to, spot = '', or = '', act, sign, short, note = '', count = '', last = false, enter = false, next, skip, under = false, dodge = null }) { clear(); now = { to, spot, or, under, dodge, next, skip }; since = performance.now(); say.classList.remove('dv-ok', 'dv-nudge');
-      const text = el('div', 'dv-text', ...[short].flat().map(t => el('span', '', tr(t))), note && el('small', '', note)); say.replaceChildren(...sign ? [icon(sign)] : [], text, el('div', 'dv-steps', el('small', '', count), press('跳过', 'dv-skip', () => P.skip()), press(last ? '完成' : '下一步', 'dv-next', () => P.next(), enter && 'Enter'))); if (modal) say.setAttribute('aria-label', text.textContent);
+    // short：短话，两句的跟着动作轮流出；note：底下一行小字；count：第几步；last：最后一步；enter：按钮上写出 Enter；next、skip：两个按钮做什么（不给 next 则为边做边学 HUD 模式）；caps：键帽数组；bar：是否显示实时进度条
+    show({ to, spot = '', or = '', act, sign, short, note = '', count = '', last = false, enter = false, next, skip, caps = null, bar = false, under = false, dodge = null }) { clear(); now = { to, spot, or, under, dodge, next, skip }; since = performance.now(); say.classList.remove('dv-ok', 'dv-nudge', 'dv-active'); say.classList.toggle('dv-act', !next);
+      const text = el('div', 'dv-text', ...[short].flat().map(t => el('span', '', tr(t))), note && el('small', '', note));
+      const keyRow = caps?.length ? el('div', 'dv-caps', ...caps.map(k => el('kbd', k.startsWith('×') ? 'dv-mul' : 'dv-cap', k))) : null;
+      const foot = next ? el('div', 'dv-steps', el('small', '', count), press('跳过', 'dv-skip', () => P.skip()), press(last ? '完成' : '下一步', 'dv-next', () => P.next(), enter && 'Enter'))
+        : (count || skip) ? el('div', 'dv-steps dv-lite', count && el('small', '', count), skip && press('跳过', 'dv-skip', () => P.skip())) : null;
+      progBar = bar ? el('div', 'dv-prog') : null; if (progBar) { progBar.setAttribute('role', 'progressbar'); progBar.setAttribute('aria-valuemin', '0'); progBar.setAttribute('aria-valuemax', '100'); progBar.setAttribute('aria-valuenow', '0'); progBar.style.setProperty('--p', '0'); }
+      say.replaceChildren(...sign ? [icon(sign)] : [], text, ...keyRow ? [keyRow] : [], ...foot ? [foot] : [], ...progBar ? [progBar] : []); if (modal) say.setAttribute('aria-label', text.textContent);
       act ? box.dataset.show = act : delete box.dataset.show; P.frame(); if (P.up) cover(true); },
-    // 做到了：打个勾，不演了，留在这一步。text：换成的话
-    ok(text) { if (!now || say.classList.contains('dv-ok')) return; say.classList.add('dv-ok'); if (say.firstChild.matches('svg')) say.firstChild.remove(); say.prepend(icon('check')); if (text) say.querySelector('.dv-text').replaceChildren(el('span', '', tr(text))); delete box.dataset.show; },
+    // 实时按住/动作充能进度（0..1，非倒计时），active 为当前是否正在按着对应键
+    prog(v, active = false) { if (!now || say.classList.contains('dv-ok')) return; const p = clamp(v, 0, 1); say.classList.toggle('dv-active', !!active); if (progBar) { progBar.style.setProperty('--p', p.toFixed(3)); progBar.setAttribute('aria-valuenow', String(Math.round(p * 100))); } },
+    // 做到了：打个勾，不演了。text：换成的话
+    ok(text) { if (!now || say.classList.contains('dv-ok')) return; say.classList.remove('dv-active'); say.classList.add('dv-ok'); if (progBar) { progBar.style.setProperty('--p', '1'); progBar.setAttribute('aria-valuenow', '100'); } if (say.firstChild?.matches('svg')) say.firstChild.remove(); say.prepend(icon('check')); if (text) say.querySelector('.dv-text').replaceChildren(el('span', '', tr(text))); delete box.dataset.show; },
     next() { if (P.up && performance.now() - since > SOON) now.next?.(); }, skip() { if (now) now.skip?.(); },
     // 点了别处、按了不管用的键：闪一下，让人看见按钮在这里
     nudge() { say.classList.remove('dv-nudge'); void say.offsetWidth; say.classList.add('dv-nudge'); },
     // modal 时键盘都归这里：Enter 下一步，Esc 跳过，Tab 在两个按钮之间走。浏览器自己的组合键照常
     key(e) { if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return; e.stopImmediatePropagation(); say.classList.add('dv-keys'); /* 用键盘的才圈出现在在哪个按钮上 */ const on = document.activeElement, mine = say.contains(on) && on.matches('button'); if (mine && !e.repeat && (e.key === 'Enter' || e.key === ' ')) return; e.preventDefault();
-      if (e.key === 'Tab') say.querySelector(on?.matches('.dv-next') ? '.dv-skip' : '.dv-next').focus(); else if (e.repeat) return; else if (e.key === 'Escape') P.skip(); else if (e.key === 'Enter') P.next(); else if (!/^(Shift|CapsLock)$/.test(e.key)) P.nudge(); },
-    hide() { if (!now) return; now = null; clear(); delete box.dataset.show; say.hidden = dot.hidden = true; if (ring) ring.hidden = true; cover(false); const b = back; back = null; if (b?.isConnected && b !== document.body) b.focus({ preventScroll: true }); },
+      if (e.key === 'Tab') say.querySelector(on?.matches('.dv-next') ? '.dv-skip' : '.dv-next')?.focus(); else if (e.repeat) return; else if (e.key === 'Escape') P.skip(); else if (e.key === 'Enter') P.next(); else if (!/^(Shift|CapsLock)$/.test(e.key)) P.nudge(); },
+    hide() { if (!now) return; now = null; progBar = null; clear(); delete box.dataset.show; say.classList.remove('dv-active'); say.hidden = dot.hidden = true; if (ring) ring.hidden = true; cover(false); const b = back; back = null; if (b?.isConnected && b !== document.body) b.focus({ preventScroll: true }); },
     frame() { if (!now) return; const got = typeof now.to === 'function' ? [null, now.to()] : now.to ? find(now.to) : [null, area()], [e, r] = got || [], spot = now.spot || (!r ? now.or : ''); say.classList.toggle('dv-center', spot === 'mid'); say.classList.toggle('dv-low', spot === 'low'); if (spot) { clear(); say.hidden = false; dot.hidden = true; if (ring) ring.hidden = true; if (say.style.transform) say.style.transform = ''; return; }
       say.hidden = !r; dot.hidden = !r || box.dataset.show === 'push'; /* 推摇杆的手指画在圆钮上，跟着它走 */ if (e !== aim) { clear(); if (e?.matches('button')) (aim = e).classList.add('dv-aim'); } if (ring) ring.hidden = !r; if (modal) cover(!!r); if (!r) return miss(now.to); if (ring) { set(ring, 'transform', `translate(${(r.left - 4).toFixed(1)}px,${(r.top - 4).toFixed(1)}px)`); set(ring, 'width', (r.width + 8).toFixed(1) + 'px'); set(ring, 'height', (r.height + 8).toFixed(1) + 'px'); }
       // 横着时两个键是一整个斜着切开的，手指要点在自己那一半的正中
