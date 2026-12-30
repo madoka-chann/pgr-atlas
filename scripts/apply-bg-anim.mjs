@@ -22,6 +22,7 @@ const levelsPath = arg('--levels', 'public/data/levels.json');
 const baseUrl = arg('--base', LEVELS + 'l/');
 const cacheDir = arg('--cache', path.join(os.tmpdir(), 'pgr-lvl-cache'));
 const tol = Number(arg('--tol', '0.15'));
+const replace = args.includes('--replace');
 
 await D.ready;
 fs.mkdirSync(cacheDir, { recursive: true });
@@ -123,10 +124,32 @@ for (const [id, lv] of Object.entries(levels)) {
   }
 
   if (ambient.length) {
-    lv.ambient = ambient;
+    const prev = Array.isArray(lv.ambient) ? lv.ambient : [];
+    const prevByKey = new Map(prev.map(a => [[...(a.inst || [])].sort((x, y) => x - y).join(','), a]));
+    const out = [];
+    const kept = new Set();
+    for (const entry of ambient) {
+      const key = entry.inst.join(',');
+      const old = prevByKey.get(key);
+      if (old) {
+        if (old.box !== undefined) entry.box = old.box;
+        if (old.top !== undefined) entry.top = old.top;
+        kept.add(key);
+      }
+      out.push(entry);
+    }
+    if (!replace) {
+      const used = new Set(out.flatMap(a => a.inst));
+      for (const old of prev) {
+        const key = [...(old.inst || [])].sort((x, y) => x - y).join(',');
+        if (kept.has(key) || old.inst.some(i => used.has(i))) continue;
+        if (old.box !== undefined || old.manual) out.push(old);
+      }
+    }
+    lv.ambient = out;
     updatedLevels++;
-    totalGroups += ambient.length;
-    console.log(`  ${id} (${lv.scene}): ${ambient.length} groups, ${ambient.reduce((a, x) => a + x.inst.length, 0)} insts`);
+    totalGroups += out.length;
+    console.log(`  ${id} (${lv.scene}): ${out.length} groups, ${out.reduce((a, x) => a + x.inst.length, 0)} insts`);
   }
 }
 
