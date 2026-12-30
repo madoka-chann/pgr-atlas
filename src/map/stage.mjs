@@ -10,7 +10,7 @@ export function stage({ m, line }) {
   // gs、all、seq 同 walk.mjs 的 start。groups 是每拨人，events 是所有的站，按剧情先后，r 是第几件（从 0 数）
   const load = (gs, all, seq, faces) => { const rank = new Map((seq || all.map((_, i) => i)).map((j, r) => [j, r])), groups = gs.map((g, i) => ({ i, who: g.who, c: COLORS[i % 4], pic: g.chars?.find(n => faces[n]), stops: [] })); all.forEach((s, j) => { const g = groups[s.i]; g.stops.push({ g, k: g.stops.length, j, r: rank.get(j), q: s.stops[0], p: null, name: s.name, say: s.text }); }); halo = getComputedStyle(document.body).getPropertyValue('--bg') || '#fff'; const events = groups.flatMap(g => g.stops).sort((a, b) => a.r - b.r); seat(events); return { groups, events }; };
   // 每一站在图上哪里。大家标的位置后来才下载完，或者有人改了，就要重找；挪了地方返回 true
-  const seat = events => { let moved = false; for (const e of events) { const p = line.seat(e.q); if (p !== e.p) { e.p = p; moved = true; } } return moved; }, places = events => [...new Set(events.map(e => e.p))];
+  const seat = events => { let moved = false; for (const e of events) { const p = line.seat(e.q) || e.p; /* 刚标完、新的那座还没立好时会有一瞬间没有位置，先留在原处 */ if (p !== e.p) { e.p = p; moved = true; } } return moved; }, places = events => [...new Set(events.map(e => e.p))];
   // 这拨人走到第 f 步（可以是小数）时在屏幕上哪里
   const on = (g, f) => { const S = g.stops, n = clamp(Math.floor(f + 1e-6), 0, S.length - 1), u = clamp(f - n, 0, 1), a = S[n].p, b = S[n + 1]?.p; if (!b || u < 1e-3 || a === b) return at(a); const [x, y, z] = m.project(...line.bend(a, b, g.i, n + 1)(u)); return { x, y, ok: z < 1 }; };
   const curve = (g, a, b) => { const qs = []; for (let n = Math.floor(a); n < b; n++) { const u0 = Math.max(a, n), u1 = Math.min(b, n + .9999); for (let j = 0; j <= 26; j++) qs.push(on(g, mix(u0, u1, j / 26))); } return qs; };
