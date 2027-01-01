@@ -18,15 +18,18 @@ jobs:
       name: github-pages
       url: ${{ steps.go.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci --ignore-scripts && node node_modules/esbuild/install.js
       - run: npm run check
       - run: node scripts/levels.mjs
       - run: node scripts/build.mjs --base=/ --site=https://atlas.050818.xyz --votes=https://pgr.050818.xyz/map-marks --chat=https://pgr.050818.xyz/map-chat
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # 真的打开几页，有一页打不开就停在这里，网站还是原来那一版
+      - run: npm run test:open
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: { path: dist, include-hidden-files: true }
       - id: go
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

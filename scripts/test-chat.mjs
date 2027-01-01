@@ -1,5 +1,5 @@
 // node scripts/test-chat.mjs [--shots=目录] [--dist=文件夹]   聊天框从头用一遍：开一个临时的聊天室和两个人，收发、改名、断线、管理、手机横竖屏。大约一分钟。
-// 需要先 npm install --no-save playwright。--dist 测一份已经做好的网站（要用 --chat=/map-chat 做），不写就现做一份。
+// 需要先 npm ci。--dist 测一份已经做好的网站（要用 --chat=/map-chat 做），不写就现做一份。
 import fs from 'node:fs';
 import os from 'node:os';
 import net from 'node:net';
@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { open } from '../server/chat/room.mjs';
 import { ROOM } from '../src/shared/chat-rules.mjs';
 const root = path.resolve(import.meta.dirname, '..'), arg = k => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3), shots = arg('shots'), wait = ms => new Promise(r => setTimeout(r, ms));
-let pw; try { pw = createRequire(process.env.PLAYWRIGHT_FROM || path.join(root, 'package.json'))('playwright'); } catch { console.error('先运行 npm install --no-save playwright'); process.exit(1); }
+let pw; try { pw = createRequire(process.env.PLAYWRIGHT_FROM || path.join(root, 'package.json'))('playwright'); } catch { console.error('先运行 npm ci'); process.exit(1); }
 const out = [], ok = (v, t) => { out.push(v); console.log(v ? '✓' : '✗', t); }, port = 4961, web = 4971, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-ui-')), state = path.join(tmp, 'room'); fs.mkdirSync(state); if (shots) fs.mkdirSync(shots, { recursive: true });
 for (const f of ['ergo.exe', 'ergo']) { const have = path.join(root, '.preview-chat', f); if (fs.existsSync(have)) fs.copyFileSync(have, path.join(state, f)); } // 下载过的就不再下
 const dist = arg('dist') ? path.resolve(arg('dist')) : await (await import('./build.mjs')).make({ out: path.join(tmp, 'dist'), chat: '/map-chat' });

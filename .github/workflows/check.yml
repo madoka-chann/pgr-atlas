@@ -5,13 +5,26 @@ on:
     branches: [main]
 permissions:
   contents: read
+# 同一个 PR 又推了新的，旧的那次就不用跑完
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci --ignore-scripts && node node_modules/esbuild/install.js
       - run: npm run check
+      # 只跑改动碰得到的几组。找不到上一版就全部跑。推到 main 的，打开网页那一组由“发布网站”去跑
+      - run: |
+          git fetch --no-tags --depth=1 origin "$BASE" || true
+          node scripts/changed.mjs --base="$BASE" --skip="$SKIP"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SKIP: ${{ github.event_name == 'push' && 'open' || '' }}
+          BROWSER_CHANNEL: chrome

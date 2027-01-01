@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "check": "node scripts/check.mjs && node scripts/debt.mjs && node scripts/test-rules.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs && node scripts/test-marks.mjs && node scripts/test-find.mjs && node scripts/test-net.mjs && node scripts/test-install.mjs && node scripts/test-updates.mjs && node scripts/test-debt.mjs",
+    "check": "node scripts/check.mjs && node scripts/debt.mjs && node scripts/test-rules.mjs && node scripts/test-check-pr.mjs && node scripts/test-credits.mjs && node scripts/test-marks.mjs && node scripts/test-find.mjs && node scripts/test-net.mjs && node scripts/test-install.mjs && node scripts/test-updates.mjs && node scripts/test-debt.mjs && node scripts/test-changed.mjs",
     "english": "node scripts/english.mjs",
     "find": "node --no-warnings scripts/corpus/find.mjs",
     "cite": "node --no-warnings scripts/corpus/cite.mjs",
@@ -17,6 +17,8 @@
     "diff": "node --no-warnings scripts/corpus/diff.mjs",
     "test:corpus": "node --no-warnings scripts/corpus/test.mjs",
     "types": "node scripts/debt.mjs",
+    "test:open": "node scripts/test-open.mjs",
+    "test:changed": "node scripts/changed.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:model": "node scripts/model/test.mjs",
     "test:upload": "node server/test.mjs",

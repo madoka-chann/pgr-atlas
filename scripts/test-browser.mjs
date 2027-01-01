@@ -1,4 +1,4 @@
-// node scripts/test-browser.mjs [--part=pages] [--shots=目录] [--looks] [--port=4175]   用本机的 Edge 把每一页打开一遍。需要先 npm install --no-save playwright
+// node scripts/test-browser.mjs [--part=pages] [--shots=目录] [--looks] [--port=4175]   用本机的 Edge 把每一页打开一遍。需要先 npm ci
 // 不带 --part 就跑全部：每一部分单开一个进程和浏览器，最多同时开 3 个，占 --port 往后数的三个端口。带 --part 只跑那一部分，可以用逗号写几个。
 // --looks 先把首页的卡片图重拍一遍，存到 public/looks。
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { MAPS, MARKED } from '../src/shared/maps.mjs';
 import { places } from './marks-table.mjs';
 import { LANGS, wrong } from './english.mjs';
 import { WALKS } from '../src/walks-list.mjs';
-const root = path.resolve(import.meta.dirname, '..'), need = createRequire(process.env.PLAYWRIGHT_FROM || path.join(root, 'package.json')); let pw; try { pw = need('playwright'); } catch { console.error('先运行 npm install --no-save playwright'); process.exit(1); }
+const root = path.resolve(import.meta.dirname, '..'), need = createRequire(process.env.PLAYWRIGHT_FROM || path.join(root, 'package.json')); let pw; try { pw = need('playwright'); } catch { console.error('先运行 npm ci'); process.exit(1); }
 const PARTS = { map: '地图：长按、凑近看、定位、路线、说明', keys: '全屏、点击提示', ctrl: '操作说明、缩放', move: '关卡里走、跳、飞', tap: '手机上双击、连点、网页被放大', stick: '摇杆按下锁住、竖屏提示转屏幕', fit: '自定义键位', look: '画质面板', aim: '指一下画质在哪调', turn: '手机来回转屏，画面不变形', tale: '剧情点和拍照', corner: '角落按钮', pages: '每一页、换样子、搜索', walk: '进出关卡、走动', enter: '放大进关卡的手感', marks: '自己标地点、挪已有的地点、复制标注', moved: '被投票挪走的地点，用链接直接打开', route: '沿路线走：分镜、字幕、看整章、按人物走', time: '拖时间、分幕：和一站站走来回切，每一章都排得下', shot: '分镜：每段路都装得下、走得慢、不挡地图', hand: '手指点和拖、键盘和焦点', back: '路线说明按 Esc、关卡里按后退', shelf: '手机上开着面板时按后退', credits: '模型署名、给 AI 的说明', open: '打开地图：标题不叠字，没下来会再试、写明原因', easy: '搜剧情、接着看、选章、读到哪里、复制路线链接', swap: '上传模型', first: '公告、第一次进地图的引导', phone: '怎么全屏、怎么添加成 App：苹果、安卓、微信、平板、电脑各种浏览器', english: '英文版、换语言', tongues: '日文、韩文、繁中的每一页' };
 const arg = k => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3), shots = arg('shots'), looks = process.argv.includes('--looks'), snap = process.argv.includes('--stops') ? '全部' : arg('stops'), port = +(arg('port') || 4175), url = `http://127.0.0.1:${port}/pgr-story-map/`, one = process.env.PGR_PART;
 if (!one) { const want = arg('part')?.split(',') || Object.keys(PARTS), odd = want.filter(p => !PARTS[p]), t0 = Date.now(); if (odd.length) { console.error(`没有 ${odd.join('、')} 这一部分，可以选：${Object.entries(PARTS).map(([k, v]) => `${k}（${v}）`).join('，')}`); process.exit(1); }
