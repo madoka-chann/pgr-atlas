@@ -297,7 +297,7 @@ if (one === 'moved') { // 票是编的：康斯塔雷耶采纳到了地面图。
     it('只开卡片的新链接，票晚到', 'map/#constanze', 1500, carded('map')); it('只开卡片的新链接，连不上也有卡片', 'map/#constanze', null, carded('map'));
     it('旧链接，票早到，跟去新图', 'lost/#in-constanze', 0, inside('map'), { also: calm }); it('旧链接，票晚到，跟去新图', 'lost/#constanze', 2500, carded('map'), { also: calm }); it('旧链接，连不上，照旧打开', 'lost/#in-constanze', null, inside('lost'));
     it('不存在的地点说一声', 'map/#in-meiyou', 0, s => s.said); it('不存在的地点，不带进入的也说一声', 'map/#meiyou', null, s => s.said);
-    it('没挪过的，票再慢也不等', 'map/#in-hydrangea-island', 9000, inside('map'), { under: 9000 }); it('别的图上的，直接带过去', 'map/#in-babylonia', 0, inside('orbit')); }
+    it('没挪过的，票再慢也不等', 'map/#in-hydrangea-island', 9000, inside('map'), { under: 9000 }); it('别的图上的，直接带过去', 'map/#in-babylonia', 0, inside('orbit')); it('只写在别的图里的，也带过去', 'map/#in-babylonia-3', 0, inside('orbit')); it('只写在别的图里的，不带进入的也带过去', 'map/#babylonia-3', 0, s => on('orbit')(s) && /中央广场/.test(s.card)); }
   await Promise.all([0, 1, 2].map(async () => { for (let j; j = jobs.shift();) await j().catch(e => ok(false, e.message.slice(0, 200))); })); }
 if (one === 'marks') {
 // 自己标地点：从“位置不详”的卡片点过去，点一下地图，模型立起来；链接能发给别人；重开还在；撤掉以后什么都不剩
