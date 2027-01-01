@@ -111,6 +111,26 @@
 </tr>
 </table>
 
+### 让 AI 帮你建，但别让它编
+
+AI 搭模型很快，编剧情也很快。所以自己建的地标，先把原文和画面摆出来再动手，做完拿着原文一条条对。上面那座彩虹桥基地就是这么来的。
+
+| 步骤 | 你做 | AI 做 |
+| --- | --- | --- |
+| **1. 先查游戏** | 看这个地方在哪一关出现过 | 在场景里帮着找。**有现成的就用游戏里的，没有才自己建** |
+| **2. 摆原文** | 到[剧情站][reader]读写到它的每一段，把原句和画面截图交给 AI | 列成清单：要做什么，出自哪一章哪一句 |
+| **3. 图文互相对** | 看截图是不是真在这个地方，同一张画面常常好几处共用 | 图和原文对不上的，听原文的；没写的，单独记成“自己补的” |
+| **4. 动手建** | 说哪里不像 | 写 Blender 脚本，出图，自己看图改 |
+| **5. 拿图对账** | 最后拍板 | 照着清单逐条在图上指出来。最好换一个没参与的 AI 来挑 |
+
+**算依据的只有两样**：剧情原文，和确认过就是这个地方的画面。AI 说“我记得”不算，别处长得像的也不算。
+
+**这几种会被退回**：引的原句在剧情里找不到；补出来的东西没写明是补的；清单上有、图上却找不到；拿别处的场景冒充。`npm run check` 只查得出格式和漏填，像不像、对不对，还得靠人看。
+
+现在还差一样：能搜全部剧情的资料库没有公开，原文要自己去剧情站翻。翻不到就[问一声][issues-new]，别让 AI 猜。
+
+**[自己用 Blender 建 →](docs/做一座地标.md#自己用-blender-建的模型)** · [改现有的一座，给 AI 的步骤](public/ai/model.md) · [从游戏里导出场景的工具][tools]
+
 ## 还能看什么
 
 想补战双世界观，除了战双帕弥什地图，还可以看时间线梳理和人物关系图。
@@ -230,6 +250,8 @@ MIT 不包括《战双帕弥什》的名称、人物、剧情设定等游戏相�
 [issues-new]: https://github.com/madoka-chann/pgr-atlas/issues/new/choose
 [discord-group]: https://discord.gg/24hawEmBMs
 [discord]: https://discord.com/users/591918337727004693
+[reader]: https://pgr.050818.xyz/
+[tools]: https://github.com/madoka-chann/pgr-atlas-tools
 [kit]: https://github.com/madoka-chann/pgr-atlas/releases/tag/models-20261227
 [kit-cn]: https://pan.quark.cn/s/d4e688324bd0
 [commits]: https://github.com/madoka-chann/pgr-atlas/commits/main
