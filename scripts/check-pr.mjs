@@ -11,11 +11,12 @@ export function title(t) {
   const bad = [];
   if (!t) return ['标题是空的'];
   const m = /^([a-z]+)(?:\(([^)]*)\))?!?: (?=\S)/.exec(t), said = m ? t.slice(m[0].length) : t;
-  if (!m) bad.push('标题开头写“类型(范围): ”，用英文冒号，后面空一格，例如“fix(data): move kowloon to pearl river estuary”');
+  if (!m) bad.push('标题开头写“类型(范围): ”，用英文冒号，后面空一格，例如“fix(data): 九龙的位置挪到珠江口”');
   else { if (!Object.hasOwn(T, m[1])) bad.push(`没有“${m[1]}”这个类型，从这些里选：${list(T)}`); if (m[2] !== undefined && !Object.hasOwn(S, m[2])) bad.push(`没有“${m[2]}”这个范围，从这些里选，或者不写：${list(S)}`); }
-  if (!/[A-Za-z]/.test(said) || /\p{Script=Han}/u.test(said)) bad.push('标题描述必须使用英文（Conventional Commits 规范），例如“fix(data): move kowloon to pearl river estuary”');
+  // 中文、英文都收。维护者自己写中文，和剧情站一样；外人用哪种顺手就写哪种
+  if (m && !/\p{L}/u.test(said)) bad.push('标题没写改了什么，中文、英文都行，例如“fix(data): 九龙的位置挪到珠江口”');
   if ([...t].length > 72) bad.push(`标题最多 72 个字符，现在 ${[...t].length} 个，细节放到正文里`);
-  if (/^(update|fix|change|modify|edit|misc|wip)(\s+[\w./-]+)?$/i.test(said)) bad.push('标题太笼统，看不出改了什么');
+  if (/^(update|fix|change|modify|edit|misc|wip)(\s+[\w./-]+)?$/i.test(said) || /^(修改|更新|优化|修复|改了点东西|提交)(一下|代码|文件|数据|内容|问题)?$/.test(said) || /^(更新|修改)\s*[\w./-]+$/.test(said)) bad.push('标题太笼统，看不出改了什么');
   if (/[。.]$/.test(t)) bad.push('标题末尾不用句号');
   return bad;
 }
