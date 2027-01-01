@@ -129,7 +129,7 @@ AI 搭模型很快，编剧情也很快。所以自己建的地标，先把原�
 
 装着游戏的，可以在自己电脑上做一份[能搜全部原文的资料库](https://github.com/madoka-chann/pgr-atlas-tools/blob/main/docs/%E4%BB%8E%E5%AE%A2%E6%88%B7%E7%AB%AF%E5%BC%80%E5%A7%8B.md#7-查剧情原文)；第 45 章起它还读不出来，没装游戏的也一样，就去剧情站翻。翻不到就[问一声][issues-new]，别让 AI 猜。
 
-**[自己用 Blender 建 →](docs/做一座地标.md#自己用-blender-建的模型)** · [改现有的一座，给 AI 的步骤](public/ai/model.md) · [从游戏里导出场景的工具][tools]
+**[跟着做一遍，带能复制给 AI 的话 →](https://madoka-chann.github.io/pgr-docs/map/guides/landmark-ai/)** · **[自己用 Blender 建 →](docs/做一座地标.md#自己用-blender-建的模型)** · [改现有的一座，给 AI 的步骤](public/ai/model.md) · [从游戏里导出场景的工具][tools]
 
 ## 还能看什么
 
@@ -214,7 +214,7 @@ npm run dev
 | `src/shared/` | 左栏、菜单、换样子、阅读进度 |
 | `scripts/` | 构建、预览、检查 |
 
-更细的说明：[接手开发](docs/接手开发.md)、[模型](docs/模型.md)、[做一座地标](docs/做一座地标.md)、[地标来源](docs/地标来源.md)。代码怎么写的，看每个文件开头的注释。
+更细的说明：[文档站](https://madoka-chann.github.io/pgr-docs/map/)、[接手开发](docs/接手开发.md)、[模型](docs/模型.md)、[做一座地标](docs/做一座地标.md)、[地标来源](docs/地标来源.md)。代码怎么写的，看每个文件开头的注释。
 
 </details>
 

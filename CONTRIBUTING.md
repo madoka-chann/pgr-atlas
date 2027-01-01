@@ -1,6 +1,6 @@
 # 一起来做
 
-不用有经验，也不用会写代码。拿不准的先在 QQ 群 731668751 或 [Discord 群组](https://discord.gg/24hawEmBMs)问一声，免得两个人做重。有哪些事可以做，见 [README](README.md#一起来做)。
+不用有经验，也不用会写代码。拿不准的先在 QQ 群 731668751 或 [Discord 群组](https://discord.gg/24hawEmBMs)问一声，免得两个人做重。有哪些事可以做，见 [README](README.md#一起来做)。第一次改，跟着文档站的[第一次改动](https://madoka-chann.github.io/pgr-docs/map/start/first-change/)做一遍。
 
 **English:** pull requests are welcome in any language you can write. Commit and PR titles can be in Chinese or English and follow the format below. The PR body needs the two headings from the template, `改了什么` (what and why) and `验证` (how you checked).
 
