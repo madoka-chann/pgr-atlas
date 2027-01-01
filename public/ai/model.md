@@ -153,7 +153,7 @@ gh pr create --repo madoka-chann/pgr-atlas --head "${me}:model-<编号>" --title
 
 提交前先写好两个文件（UTF-8）：
 
-- `说明.txt`：第一行是标题，用英文写打开地图会看到什么变化，开头是 `feat(models): `（加东西）或 `fix(models): `（修毛病），最多 72 个字符，末尾不用句号，例如 `feat(models): light up the hervoya station warehouse`。PR 的标题用同一句。空一行，用中文写原因，再写一行“验证：npm run check 通过，看过前后对比”。
+- `说明.txt`：第一行是标题，写打开地图会看到什么变化，中文、英文都行，开头是 `feat(models): `（加东西）或 `fix(models): `（修毛病），最多 72 个字符，末尾不用句号，例如 `feat(models): 赫尔沃耶观测站的仓库亮起了灯`。PR 的标题用同一句。空一行，写原因，再写一行“验证：npm run check 通过，看过前后对比”。
 - `正文.md`：照 `.github/pull_request_template.md` 填，写明剧情依据、哪些是补的、署谁的名。
 
 提完把网址给用户，请用户把 `compare.jpg` 拖进那个网页的评论框。合不合进去由维护的人决定。

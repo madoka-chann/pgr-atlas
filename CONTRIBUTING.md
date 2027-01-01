@@ -2,7 +2,7 @@
 
 不用有经验，也不用会写代码。拿不准的先在 QQ 群 731668751 或 [Discord 群组](https://discord.gg/24hawEmBMs)问一声，免得两个人做重。有哪些事可以做，见 [README](README.md#一起来做)。
 
-**English:** pull requests are welcome in any language you can write. Commit and PR titles must be in English and follow the format below. The PR body needs the two headings from the template, `改了什么` (what and why) and `验证` (how you checked).
+**English:** pull requests are welcome in any language you can write. Commit and PR titles can be in Chinese or English and follow the format below. The PR body needs the two headings from the template, `改了什么` (what and why) and `验证` (how you checked).
 
 ## 不写代码
 
@@ -39,10 +39,10 @@
 
 ## 标题怎么写
 
-提交和 PR 的标题用同一种写法，英文，最多 72 个字符，末尾不加句号：
+提交和 PR 的标题用同一种写法，中文、英文都行，最多 72 个字符，末尾不加句号：
 
 ```
-fix(data): move kowloon to the pearl river estuary
+fix(data): 九龙的位置挪到珠江口
 ```
 
 - 开头是“类型(范围): ”，范围可以不写。能用的类型和范围写在 [`scripts/check-pr.mjs`](scripts/check-pr.mjs) 开头，写错了检查会列出来。
