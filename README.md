@@ -170,7 +170,7 @@
 
 ## 在自己电脑上跑
 
-需要 [Node.js](https://nodejs.org/) 22 以上。
+需要 [Node.js](https://nodejs.org/)，推荐 24，最低 22.18。
 
 ```
 npm ci --ignore-scripts
