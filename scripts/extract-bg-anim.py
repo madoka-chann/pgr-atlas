@@ -16,7 +16,7 @@ Supported Unity animation sources:
 
 Usage:
   python scripts/extract-bg-anim.py \
-    --client-update "D:\\0-Project-Code\\PGR\\pgr-story\\main\\private\\client-update" \
+    --client-update <folder with client_assets.py and asset-map/> \
     --levels public/data/levels.json \
     --out bg-anim-tracks.json
 """
@@ -727,7 +727,7 @@ def extract_scene(env, scene_bhash, resolver):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--client-update", default=r"D:\0-Project-Code\PGR\pgr-story\main\private\client-update")
+    ap.add_argument("--client-update", required=True, help="Folder with client_assets.py and asset-map/")
     ap.add_argument("--levels", default="public/data/levels.json")
     ap.add_argument("--scene", default="", help="Optional scene substring filter")
     ap.add_argument("--out", default="bg-anim-tracks.json")
