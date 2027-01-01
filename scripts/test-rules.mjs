@@ -13,7 +13,7 @@ const look = (n, x = '') => `[data-look=${n}]{--bg:#ffffff;--ink:#000000;--soft:
 yes(code('src/a.mjs', "a.textContent = tr('好'); el('p', '', '好'); location.href = pageUrl(BASE + 'map/'); l.href = BASE + 'a.css'; a.title = name;"));
 no(code('src/a.mjs', "a.textContent = '好';"), 'tr('); no(code('src/a.mjs', "b.setAttribute('aria-label', '关掉')"), 'tr('); no(code('src/a.mjs', "g.fillText('九龙', 1, 2)"), '画布'); no(code('src/a.mjs', "location.href = BASE + 'map/#a';"), 'pageUrl'); no(code('src/a.mjs', "const u = 'https://atlas.050818.xyz/map/'"), '域名');
 
-yes(code('src/a.jsx', "<Why>{'自己会翻译的零件'}</Why>")); yes(code('src/a.jsx', "<a title={tr('关掉')} href={pageUrl(BASE + 'map/')}>{tr('好')}</a>")); no(code('src/a.jsx', "<a title={'关掉'}/>"), 'tr('); no(code('src/a.jsx', "<p>{'好'}</p>"), 'tr('); no(code('src/a.jsx', "<p style={{ fontSize: 17 }}/>"), '样式文件'); no(code('src/a.jsx', "location.href = BASE + 'map/';"), 'pageUrl');
+no(code('src/a.tsx', "<a title={'关掉'}/>"), 'tr('); yes(code('src/a.jsx', "<Why>{'自己会翻译的零件'}</Why>")); yes(code('src/a.jsx', "<a title={tr('关掉')} href={pageUrl(BASE + 'map/')}>{tr('好')}</a>")); no(code('src/a.jsx', "<a title={'关掉'}/>"), 'tr('); no(code('src/a.jsx', "<p>{'好'}</p>"), 'tr('); no(code('src/a.jsx', "<p style={{ fontSize: 17 }}/>"), '样式文件'); no(code('src/a.jsx', "location.href = BASE + 'map/';"), 'pageUrl');
 
 yes(fields('days', [{ title: '生日', text: '', note: '' }])); no(fields('days', [{ title: '生日', hint: '新字段' }]), 'days.hint'); no(fields('brandnew', [{ a: '新文件' }]), 'brandnew.a');
 

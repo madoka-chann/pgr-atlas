@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "react", "oxc", "typescript", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "no-unused-expressions": "off",
+    "no-cond-assign": "off",
+    "no-control-regex": "off",
+    "no-irregular-whitespace": "off",
+    "no-sparse-arrays": "off",
+    "react/static-components": "off",
+    "react/immutability": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/set-state-in-effect": "off",
+    "react/use-memo": "off",
+    "react/purity": "off",
+    "react/refs": "off"
+  },
+  "ignorePatterns": ["src/map/meshopt-js.mjs", "dist", ".preview*", "public", "work", "moved", "local", "private", "level"]
+}

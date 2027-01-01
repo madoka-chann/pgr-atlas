@@ -1,0 +1,12 @@
+// npm run types 用。网页由 esbuild 构建，这里只查类型，不产出文件。
+// 旧的 .mjs、.jsx 查得松一点，数目记在 scripts/debt.json；.ts、.tsx 用 tsconfig.strict.json 从严查。
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true, "strict": false, "skipLibCheck": true,
+    "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "jsx": "react-jsx", "lib": ["esnext", "dom", "dom.iterable"], "types": ["node"],
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true
+  },
+  "include": ["src", "scripts", "server"],
+  // 这几个把代码送进网页里跑，用的是网页上的变量，在这边查全是误报
+  "exclude": ["scripts/test-browser.mjs", "scripts/test-chat.mjs", "scripts/flicker.mjs", "scripts/readme/shots.mjs", "scripts/model"]
+}
